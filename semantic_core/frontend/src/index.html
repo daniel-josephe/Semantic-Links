@@ -1,0 +1,2204 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ассоциатор-Бот</title>
+    <!-- Добавляем индикатор загрузки -->
+    <style>
+        #pageLoader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        .loader {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3498db;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* Остальные стили */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+        #inputArea {
+            margin-bottom: 20px;
+            display: none; /* Скрываем старую форму ввода */
+        }
+        #results {
+            /* Скрываем блок с терминами под чатом */
+            margin-top: 20px;
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+        .term-item {
+            cursor: pointer;
+            text-decoration: underline;
+            color: blue;
+        }
+        .term-item:hover {
+            text-decoration: none;
+        }
+        #loadingIndicator {
+            display: none;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        #graphAndDetailsContainer {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        #graphContainer {
+            width: 800px;
+            height: 500px;
+            border: 1px solid lightgray;
+        }
+        #termDetails {
+            width: 400px;
+            border: 1px solid #ccc;
+            padding: 10px;
+            background-color: #f9f9f9;
+            display: none;
+        }
+        #termDetails h3 {
+            margin-top: 0;
+        }
+        /* Стили для списка связей */
+        #termDetails #linksList {
+            list-style: none;
+            padding: 0;
+            margin-top: 10px;
+        }
+        #termDetails #linksList li {
+            margin-bottom: 5px;
+            padding: 5px;
+            border-bottom: 1px dashed #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        #termDetails #linksList li button {
+            margin-left: 10px;
+            padding: 3px 8px;
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 0.8em;
+        }
+        #termDetails #linksList li button:hover {
+            background-color: #c0392b;
+        }
+
+        /* Стили для форм авторизации */
+        #authContainer {
+            margin-bottom: 20px;
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            max-width: 400px;
+            margin: 20px auto;
+            text-align: center;
+        }
+
+        #authContainer input {
+            display: block;
+            width: calc(100% - 22px);
+            padding: 10px;
+            margin-bottom: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        #authContainer button {
+             width: 100%;
+             padding: 10px;
+             background-color: #3498db;
+             color: white;
+             border: none;
+             border-radius: 4px;
+             cursor: pointer;
+        }
+
+        #authContainer button:hover {
+            background-color: #2980b9;
+        }
+
+        #authContainer p {
+            margin-top: 15px;
+            font-size: 0.9em;
+        }
+
+        #authContainer a {
+            color: #3498db;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        #authContainer a:hover {
+            text-decoration: underline;
+        }
+
+        #userInfo {
+            margin-bottom: 20px;
+            text-align: right;
+        }
+
+        #userInfo span {
+            margin-right: 10px;
+        }
+
+        #userInfo button {
+            padding: 5px 10px;
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        #userInfo button:hover {
+            background-color: #c0392b;
+        }
+
+        /* Изначально скрываем основное содержимое */
+        #mainContent {
+            display: none;
+        }
+
+        /* Стили для окна диалога */
+        #chatContainer {
+            border: 1px solid #ccc;
+            padding: 15px;
+            height: 400px;
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 20px;
+            position: relative; /* Для позиционирования формы ввода */
+        }
+
+        #chatMessages {
+            flex-grow: 1;
+            overflow-y: auto;
+            margin-bottom: 60px; /* Место для формы ввода */
+        }
+
+        #chatInput {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #ccc;
+            display: flex;
+            gap: 10px;
+        }
+
+        #chatInput input {
+            flex-grow: 1;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        #chatInput button {
+            padding: 8px 16px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        #chatInput button:hover {
+            background-color: #2980b9;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            max-width: 80%;
+            position: relative;
+            padding-bottom: 25px;
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background-color: #e0f7fa;
+            border-bottom-right-radius: 0;
+            margin-left: auto; /* Прижимаем сообщения пользователя вправо */
+        }
+
+        .ai-message {
+            align-self: flex-start;
+            background-color: #f1f1f1;
+            border-bottom-left-radius: 0;
+            margin-right: auto; /* Прижимаем сообщения ИИ влево */
+        }
+
+        .message strong {
+            display: block;
+            margin-bottom: 2px;
+            font-size: 0.9em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .message-time {
+            position: absolute;
+            bottom: 5px;
+            font-size: 0.7em;
+            color: #777;
+        }
+
+        .user-message .message-time {
+            text-align: right;
+            right: 10px;
+        }
+
+        .ai-message .message-time {
+            text-align: left;
+            left: 10px;
+        }
+    </style>
+    <!-- Подключаем библиотеку vis-network с defer -->
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js" defer></script>
+</head>
+<body>
+    <!-- Добавляем индикатор загрузки -->
+    <div id="pageLoader">
+        <div class="loader"></div>
+    </div>
+
+    <h1>Ассоциатор-Бот: Семантический анализ</h1>
+
+    <div id="userInfo" style="display: none;">
+        <span>Привет, <strong id="usernameDisplay"></strong>!</span>
+        <button id="logoutButton">Выйти</button>
+    </div>
+
+    <div id="authContainer">
+        <div id="loginForm">
+            <h2>Вход</h2>
+            <input type="text" id="loginUsername" placeholder="Имя пользователя">
+            <input type="password" id="loginPassword" placeholder="Пароль">
+            <button id="loginButton">Войти</button>
+            <p>Еще нет аккаунта? <a href="#" id="showRegisterForm">Зарегистрироваться</a></p>
+        </div>
+
+        <div id="registerForm" style="display: none;">
+            <h2>Регистрация</h2>
+            <input type="text" id="registerUsername" placeholder="Имя пользователя">
+            <input type="email" id="registerEmail" placeholder="Email">
+            <input type="password" id="registerPassword" placeholder="Пароль">
+            <select id="registerRole">
+                <option value="student">Студент</option>
+                <option value="teacher">Преподаватель</option>
+            </select>
+            <button id="registerButton">Зарегистрироваться</button>
+            <p>Уже есть аккаунт? <a href="#" id="showLoginForm">Войти</a></p>
+        </div>
+    </div>
+
+    <!-- Основное содержимое приложения -->
+    <div id="mainContent">
+        <!-- Панель управления терминами для преподавателя -->
+        <div id="teacherPanel" style="margin-bottom: 20px; padding: 15px; border: 1px solid #ccc; border-radius: 8px; display: none;">
+            <h2>Управление терминами</h2>
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <button id="addTermButton" style="padding: 8px 16px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                    Добавить термин
+                </button>
+                <button id="editTermsButton" style="padding: 8px 16px; background-color: #2196F3; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                    Редактировать термины
+                </button>
+                <button id="manageConnectionsButton" style="padding: 8px 16px; background-color: #FF9800; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                    Управление связями
+                </button>
+            </div>
+        </div>
+
+        <!-- Панель функций студента -->
+        <div id="studentPanel" style="margin-bottom: 20px; padding: 15px; border: 1px solid #ccc; border-radius: 8px;">
+            <h2>Функции студента</h2>
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <button id="showSavedTerms" style="padding: 8px 16px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                    Мои сохраненные термины
+                </button>
+                <button id="showRecommendations" style="padding: 8px 16px; background-color: #2196F3; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                    Рекомендации
+                </button>
+                <button id="showSearchTerms" style="padding: 8px 16px; background-color: #FF9800; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                    Поиск терминов
+                </button>
+            </div>
+            <div id="searchTermsPanel" style="display: none;">
+                <input type="text" id="termSearchInput" placeholder="Введите термин для поиска..." style="width: 300px; padding: 8px; margin-right: 10px;">
+                <button id="searchTermsButton" style="padding: 8px 16px; background-color: #FF9800; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                    Найти
+                </button>
+            </div>
+        </div>
+
+        <!-- Область для управления терминами (будет показана при выборе функции преподавателя) -->
+        <div id="termManagementArea" style="margin-top: 20px; padding: 15px; border: 1px solid #ccc; border-radius: 8px; display: none;">
+            <h3>Управление терминами</h3>
+            <!-- Здесь будет форма добавления/редактирования и список терминов -->
+            <p>Выберите действие выше.</p>
+        </div>
+
+        <!-- Окно диалога с формой ввода внизу -->
+        <div id="chatContainer">
+            <div id="chatMessages"></div>
+            <div id="chatInput">
+                <input type="text" id="sentenceInput" placeholder="Напишите предложение для анализа...">
+                <button id="analyzeButton">Отправить</button>
+            </div>
+        </div>
+
+        <div id="loadingIndicator">
+            <div class="spinner"></div>
+            <p>Загрузка...</p>
+        </div>
+
+        <div id="results">
+            <h2>Выделенные термины из списка:</h2>
+            <ul id="termsList"></ul>
+        </div>
+
+        <div id="graphAndDetailsContainer">
+            <div id="graphContainer"></div>
+            <div id="termDetails">
+                <h3>Детали термина: <span id="detailTermName"></span></h3>
+                <p><strong>Описание:</strong> <span id="detailDescription"></span></p>
+                <p><strong>Связанные дисциплины:</strong> <span id="detailDisciplines"></span></p>
+                <p><strong>Связанные курсы:</strong> <span id="detailCourses"></span></p>
+                <!-- Новая секция для связей -->
+                <h4>Связи:</h4>
+                <ul id="linksList"></ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Страница сохраненных терминов -->
+    <div id="savedTermsPage" style="display: none;">
+        <h2>Мои сохраненные термины</h2>
+        <button id="backToMain" style="margin-bottom: 15px; padding: 8px 16px; background-color: #ccc; color: black; border: none; border-radius: 4px; cursor: pointer;">
+            Назад
+        </button>
+        <ul id="savedTermsList"></ul>
+    </div>
+
+    <script>
+        // Изменяем базовый URL API
+        const API_BASE = "http://localhost:8000/api";
+
+        // Функция для обработки ошибок API
+        async function handleApiError(response) {
+            if (!response.ok) {
+                const contentType = response.headers.get("content-type");
+                if (contentType && contentType.includes("application/json")) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Ошибка сервера');
+                } else {
+                    throw new Error(`Ошибка сервера: ${response.status}`);
+                }
+            }
+            return response;
+        }
+
+        // Добавляем обработчик загрузки страницы
+        window.addEventListener('load', function() {
+            console.log('Страница полностью загружена');
+            const loader = document.getElementById('pageLoader');
+            if (loader) {
+                loader.style.display = 'none';
+            }
+        });
+
+        // Добавляем обработчик DOMContentLoaded
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM загружен, начинаем инициализацию');
+            
+            // Получаем элементы форм авторизации
+            const loginButton = document.getElementById('loginButton');
+            const registerButton = document.getElementById('registerButton');
+            const showRegisterFormLink = document.getElementById('showRegisterForm');
+            const showLoginFormLink = document.getElementById('showLoginForm');
+            
+            // Добавляем обработчики для переключения форм
+            showRegisterFormLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                loginForm.style.display = 'none';
+                registerForm.style.display = 'block';
+            });
+
+            showLoginFormLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                registerForm.style.display = 'none';
+                loginForm.style.display = 'block';
+            });
+
+            // Обработчик входа
+            loginButton.addEventListener('click', async () => {
+                const username = document.getElementById('loginUsername').value;
+                const password = document.getElementById('loginPassword').value;
+
+                try {
+                    console.log('Отправка запроса на вход...');
+                    const response = await fetch(`${API_BASE}/login/`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ username, password })
+                    });
+
+                    console.log('Получен ответ от сервера:', response.status);
+                    
+                    if (response.ok) {
+                        const data = await response.json();
+                        localStorage.setItem('accessToken', data.access);
+                        localStorage.setItem('refreshToken', data.refresh);
+                        console.log('Успешный вход, токены сохранены');
+                        await fetchUserInfo();
+                    } else {
+                        const errorData = await response.json();
+                        alert(errorData.detail || 'Ошибка входа');
+                    }
+                } catch (error) {
+                    console.error('Ошибка при входе:', error);
+                    alert('Произошла ошибка при входе: ' + error.message);
+                }
+            });
+
+            // Обработчик регистрации
+            registerButton.addEventListener('click', async () => {
+                const username = document.getElementById('registerUsername').value;
+                const email = document.getElementById('registerEmail').value;
+                const password = document.getElementById('registerPassword').value;
+                const role = document.getElementById('registerRole').value;
+
+                try {
+                    console.log('Отправка запроса на регистрацию...');
+                    const response = await fetch(`${API_BASE}/register/`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ username, email, password, role })
+                    });
+
+                    console.log('Получен ответ от сервера:', response.status);
+
+                    if (response.ok) {
+                        alert('Регистрация успешна! Теперь вы можете войти.');
+                        registerForm.style.display = 'none';
+                        loginForm.style.display = 'block';
+                    } else {
+                        const errorData = await response.json();
+                        alert(errorData.detail || 'Ошибка регистрации');
+                    }
+                } catch (error) {
+                    console.error('Ошибка при регистрации:', error);
+                    alert('Произошла ошибка при регистрации: ' + error.message);
+                }
+            });
+            
+            // Проверяем наличие токена при загрузке страницы
+            const accessToken = localStorage.getItem('accessToken');
+            console.log('Проверка токена:', accessToken ? 'токен найден' : 'токен не найден');
+            
+            if (accessToken) {
+                console.log('Начинаем загрузку информации о пользователе');
+                fetchUserInfo();
+            } else {
+                console.log('Показываем формы авторизации');
+                showAuthForms();
+            }
+
+            // Добавляем приветственное сообщение
+            addMessage('ai', 'Здравствуйте! Я Ассоциатор-Бот. Пожалуйста, напишите предложение, и я найду в нем термины из базы данных.', new Date());
+        });
+
+        // Добавим в начало скрипта, после определения других констант
+        const backToMainButton = document.getElementById('backToMain');
+
+        // Добавим функцию showAuthForms
+        function showAuthForms() {
+            authContainer.style.display = 'block';
+            mainContent.style.display = 'none';
+            userInfo.style.display = 'none';
+            loginForm.style.display = 'block';
+            registerForm.style.display = 'none';
+        }
+
+        // Добавим функцию showMainContent
+        function showMainContent(username) {
+            authContainer.style.display = 'none';
+            mainContent.style.display = 'block';
+            userInfo.style.display = 'block';
+            usernameDisplay.textContent = username;
+            
+            // Показываем панель преподавателя только если пользователь - преподаватель
+            const userRole = localStorage.getItem('userRole');
+            if (userRole === 'teacher') {
+                teacherPanel.style.display = 'block';
+            } else {
+                teacherPanel.style.display = 'none';
+            }
+        }
+
+        // Функция для добавления сообщения в окно диалога
+        function addMessage(sender, text, timestamp) {
+            const messageElement = document.createElement('div');
+            messageElement.classList.add('message', `${sender}-message`);
+            
+            const senderNameElement = document.createElement('strong');
+            senderNameElement.textContent = sender === 'user' ? 'Вы' : 'Ассоциатор-Бот';
+            messageElement.appendChild(senderNameElement);
+            
+            const textElement = document.createElement('p');
+            textElement.textContent = text;
+            messageElement.appendChild(textElement);
+
+            const timeElement = document.createElement('div');
+            timeElement.classList.add('message-time');
+            const date = new Date(timestamp);
+            const hours = date.getHours().toString().padStart(2, '0');
+            const minutes = date.getMinutes().toString().padStart(2, '0');
+            timeElement.textContent = `${hours}:${minutes}`;
+            messageElement.appendChild(timeElement);
+
+            chatMessages.appendChild(messageElement);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Получаем ссылки на элементы
+        const authContainer = document.getElementById('authContainer');
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+        const userInfo = document.getElementById('userInfo');
+        const usernameDisplay = document.getElementById('usernameDisplay');
+        const logoutButton = document.getElementById('logoutButton');
+        const mainContent = document.getElementById('mainContent');
+        const teacherPanel = document.getElementById('teacherPanel');
+        const addTermButton = document.getElementById('addTermButton');
+        const editTermsButton = document.getElementById('editTermsButton');
+        const manageConnectionsButton = document.getElementById('manageConnectionsButton');
+        const termManagementArea = document.getElementById('termManagementArea');
+
+        // Проверяем наличие токена при загрузке страницы
+        document.addEventListener('DOMContentLoaded', () => {
+            const accessToken = localStorage.getItem('accessToken');
+            if (accessToken) {
+                fetchUserInfo();
+            } else {
+                showAuthForms();
+            }
+            addMessage('ai', 'Здравствуйте! Я Ассоциатор-Бот. Пожалуйста, напишите предложение, и я найду в нем термины из базы данных.', new Date());
+
+            // Добавляем слушатели для кнопок преподавателя
+            if (teacherPanel) {
+                addTermButton.addEventListener('click', () => {
+                    console.log('Нажата кнопка "Добавить термин"');
+                    termManagementArea.style.display = 'block';
+                    termManagementArea.innerHTML = `
+                        <h3>Добавить новый термин</h3>
+                        <form id="addTermForm">
+                            <div style="margin-bottom: 10px;">
+                                <label for="termName" style="display: block; margin-bottom: 5px;">Название термина:</label>
+                                <input type="text" id="termName" style="width: calc(100% - 22px); padding: 8px; border: 1px solid #ccc; border-radius: 4px;" required>
+                            </div>
+                            <div style="margin-bottom: 10px;">
+                                <label for="termDescription" style="display: block; margin-bottom: 5px;">Описание:</label>
+                                <textarea id="termDescription" style="width: calc(100% - 22px); padding: 8px; border: 1px solid #ccc; border-radius: 4px;" rows="4" required></textarea>
+                            </div>
+                            <div style="margin-bottom: 10px;">
+                                <label for="termDiscipline" style="display: block; margin-bottom: 5px;">Дисциплина:</label>
+                                <select id="termDiscipline" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                                    <option value="">Выберите дисциплину</option>
+                                </select>
+                            </div>
+                            <div style="margin-bottom: 10px;">
+                                <label for="termCourse" style="display: block; margin-bottom: 5px;">Курс:</label>
+                                <select id="termCourse" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                                    <option value="">Выберите курс</option>
+                                </select>
+                            </div>
+                            <div style="margin-bottom: 10px;">
+                                <label for="termSpecialty" style="display: block; margin-bottom: 5px;">Специальность:</label>
+                                <select id="termSpecialty" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                                    <option value="">Выберите специальность</option>
+                                </select>
+                            </div>
+                            <button type="submit" style="padding: 8px 16px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer;">Сохранить термин</button>
+                        </form>
+                    `;
+                    fetchDisciplineCourseSpecialtyOptions();
+                });
+
+                editTermsButton.addEventListener('click', async () => {
+                    console.log('Нажата кнопка "Редактировать термины"');
+                    termManagementArea.style.display = 'block';
+                    termManagementArea.innerHTML = '<h3>Редактировать термины</h3><p>Загрузка списка терминов...</p>';
+
+                    try {
+                        const response = await fetchWithAuth(`${API_BASE}/terms/`);
+                        if (!response.ok) {
+                            throw new Error('Ошибка загрузки списка терминов');
+                        }
+                        const terms = await response.json();
+                        if (terms && terms.length > 0) {
+                            let termsListHtml = '<h3>Выберите термин для редактирования:</h3><ul>';
+                            terms.forEach(term => {
+                                termsListHtml += `<li class="term-item" data-term-id="${term.id}" data-term-name="${term.name}">${term.name}</li>`;
+                            });
+                            termsListHtml += '</ul>';
+                            termManagementArea.innerHTML = termsListHtml;
+
+                            termManagementArea.querySelectorAll('.term-item').forEach(item => {
+                                item.addEventListener('click', () => {
+                                    const termId = item.dataset.termId;
+                                    editTerm(termId);
+                                });
+                            });
+                        } else {
+                            termManagementArea.innerHTML = '<h3>Редактировать термины</h3><p>Термины не найдены.</p>';
+                        }
+                    } catch (error) {
+                        console.error('Ошибка при загрузке списка терминов для редактирования:', error);
+                        termManagementArea.innerHTML = `<h3>Редактировать термины</h3><p>Ошибка загрузки терминов: ${error.message}</p>`;
+                    }
+                });
+
+                manageConnectionsButton.addEventListener('click', async () => {
+                    console.log('Нажата кнопка "Управление связями"');
+                    termManagementArea.style.display = 'block';
+                    termManagementArea.innerHTML = `
+                        <h3>Добавить новую связь между терминами</h3>
+                        <form id="addLinkForm">
+                            <div style="margin-bottom: 10px;">
+                                <label for="sourceTermInput" style="display: block; margin-bottom: 5px;">Исходный термин:</label>
+                                <select id="sourceTermInput" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;" required>
+                                    <option value="">Выберите исходный термин</option>
+                                </select>
+                            </div>
+                            <div style="margin-bottom: 10px;">
+                                <label for="targetTermInput" style="display: block; margin-bottom: 5px;">Целевой термин:</label>
+                                <select id="targetTermInput" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;" required>
+                                    <option value="">Выберите целевой термин</option>
+                                </select>
+                            </div>
+                            <div style="margin-bottom: 10px;">
+                                <label for="linkTypeSelect" style="display: block; margin-bottom: 5px;">Тип связи:</label>
+                                <select id="linkTypeSelect" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;" required>
+                                    <option value="">Выберите тип связи</option>
+                                    <option value="related">Связан с</option>
+                                    <option value="example">Пример</option>
+                                    <option value="synonym">Синоним</option>
+                                </select>
+                            </div>
+                            <button type="submit" style="padding: 8px 16px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer;">Создать связь</button>
+                            <button type="button" id="cancelAddLinkButton" style="padding: 8px 16px; background-color: #ccc; color: black; border: none; border-radius: 4px; cursor: pointer; margin-left: 10px;">Отмена</button>
+                        </form>
+                    `;
+
+                    // Загружаем список терминов для выпадающих списков
+                    try {
+                        const response = await fetchWithAuth(`${API_BASE}/terms/`);
+                        if (!response.ok) {
+                            throw new Error('Ошибка загрузки списка терминов');
+                        }
+                        const terms = await response.json();
+                        const sourceSelect = document.getElementById('sourceTermInput');
+                        const targetSelect = document.getElementById('targetTermInput');
+                        
+                        terms.forEach(term => {
+                            const option = document.createElement('option');
+                            option.value = term.id;
+                            option.textContent = term.name;
+                            sourceSelect.appendChild(option.cloneNode(true));
+                            targetSelect.appendChild(option);
+                        });
+                    } catch (error) {
+                        console.error('Ошибка при загрузке списка терминов:', error);
+                        termManagementArea.innerHTML = `<h3>Ошибка</h3><p>Не удалось загрузить список терминов: ${error.message}</p>`;
+                    }
+                });
+            }
+        });
+
+        // Функция для загрузки опций дисциплин, курсов и специальностей
+        async function fetchDisciplineCourseSpecialtyOptions() {
+            console.log('Загрузка опций для дисциплин, курсов и специальностей...');
+            try {
+                const [disciplinesResponse, coursesResponse, specialtiesResponse] = await Promise.all([
+                    fetchWithAuth(`${API_BASE}/disciplines/`),
+                    fetchWithAuth(`${API_BASE}/courses/`),
+                    fetchWithAuth(`${API_BASE}/specialties/`)
+                ]);
+
+                if (!disciplinesResponse.ok || !coursesResponse.ok || !specialtiesResponse.ok) {
+                    throw new Error('Ошибка загрузки опций');
+                }
+
+                const disciplines = await disciplinesResponse.json();
+                const courses = await coursesResponse.json();
+                const specialties = await specialtiesResponse.json();
+
+                const disciplineSelect = document.getElementById('termDiscipline');
+                const courseSelect = document.getElementById('termCourse');
+                const specialtySelect = document.getElementById('termSpecialty');
+
+                disciplineSelect.innerHTML = '<option value="">Выберите дисциплину</option>';
+                courseSelect.innerHTML = '<option value="">Выберите курс</option>';
+                specialtySelect.innerHTML = '<option value="">Выберите специальность</option>';
+
+                disciplines.forEach(item => {
+                    const option = document.createElement('option');
+                    option.value = item.id;
+                    option.textContent = item.name;
+                    disciplineSelect.appendChild(option);
+                });
+
+                courses.forEach(item => {
+                    const option = document.createElement('option');
+                    option.value = item.id;
+                    option.textContent = item.name;
+                    courseSelect.appendChild(option);
+                });
+
+                specialties.forEach(item => {
+                    const option = document.createElement('option');
+                    option.value = item.id;
+                    option.textContent = item.name;
+                    specialtySelect.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Ошибка при загрузке опций для формы:', error);
+                alert('Произошла ошибка при загрузке опций. Пожалуйста, попробуйте позже.');
+            }
+        }
+
+        // Функция для редактирования термина
+        async function editTerm(termId) {
+            console.log(`Загрузка данных для редактирования термина ID: ${termId}`);
+            termManagementArea.innerHTML = '<p>Загрузка данных термина...</p>';
+            termManagementArea.style.display = 'block';
+
+            try {
+                const termResponse = await fetchWithAuth(`${API_BASE}/terms/${termId}/`);
+                if (!termResponse.ok) {
+                    throw new Error('Ошибка загрузки данных термина');
+                }
+                const termData = await termResponse.json();
+
+                const [disciplinesResponse, coursesResponse, specialtiesResponse] = await Promise.all([
+                    fetchWithAuth(`${API_BASE}/disciplines/`),
+                    fetchWithAuth(`${API_BASE}/courses/`),
+                    fetchWithAuth(`${API_BASE}/specialties/`)
+                ]);
+
+                if (!disciplinesResponse.ok || !coursesResponse.ok || !specialtiesResponse.ok) {
+                    throw new Error('Ошибка загрузки опций для формы');
+                }
+
+                const disciplines = await disciplinesResponse.json();
+                const courses = await coursesResponse.json();
+                const specialties = await specialtiesResponse.json();
+
+                termManagementArea.innerHTML = `
+                    <h3>Редактировать термин: ${termData.name}</h3>
+                    <form id="editTermForm">
+                        <input type="hidden" id="editTermId" value="${termData.id}">
+                        <div style="margin-bottom: 10px;">
+                            <label for="editTermName" style="display: block; margin-bottom: 5px;">Название термина:</label>
+                            <input type="text" id="editTermName" style="width: calc(100% - 22px); padding: 8px; border: 1px solid #ccc; border-radius: 4px;" value="${termData.name}" required>
+                        </div>
+                        <div style="margin-bottom: 10px;">
+                            <label for="editTermDescription" style="display: block; margin-bottom: 5px;">Описание:</label>
+                            <textarea id="editTermDescription" style="width: calc(100% - 22px); padding: 8px; border: 1px solid #ccc; border-radius: 4px;" rows="4" required>${termData.definition}</textarea>
+                        </div>
+                        <div style="margin-bottom: 10px;">
+                            <label for="editTermDiscipline" style="display: block; margin-bottom: 5px;">Дисциплина:</label>
+                            <select id="editTermDiscipline" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                                <option value="">Выберите дисциплину</option>
+                                ${disciplines.map(item => `<option value="${item.id}"${termData.discipline && termData.discipline.id === item.id ? ' selected' : ''}>${item.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div style="margin-bottom: 10px;">
+                            <label for="editTermCourse" style="display: block; margin-bottom: 5px;">Курс:</label>
+                            <select id="editTermCourse" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                                <option value="">Выберите курс</option>
+                                ${courses.map(item => `<option value="${item.id}"${termData.course && termData.course.id === item.id ? ' selected' : ''}>${item.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div style="margin-bottom: 10px;">
+                            <label for="editTermSpecialty" style="display: block; margin-bottom: 5px;">Специальность:</label>
+                            <select id="editTermSpecialty" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                                <option value="">Выберите специальность</option>
+                                ${specialties.map(item => `<option value="${item.id}"${termData.specialty && termData.specialty.id === item.id ? ' selected' : ''}>${item.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <button type="submit" style="padding: 8px 16px; background-color: #2196F3; color: white; border: none; border-radius: 4px; cursor: pointer;">Сохранить изменения</button>
+                        <button type="button" id="cancelEditButton" style="padding: 8px 16px; background-color: #ccc; color: black; border: none; border-radius: 4px; cursor: pointer; margin-left: 10px;">Отмена</button>
+                        <!-- Добавляем кнопку Удалить -->
+                        <button type="button" id="deleteTermButton" style="padding: 8px 16px; background-color: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; margin-left: 10px;">Удалить термин</button>
+                    </form>
+                `;
+
+                const editTermForm = document.getElementById('editTermForm');
+                editTermForm.addEventListener('submit', async (event) => {
+                    event.preventDefault(); // Предотвращаем стандартную отправку формы
+
+                    console.log('Нажата кнопка "Сохранить изменения". Отправка данных...');
+
+                    const updatedTermData = {
+                        name: document.getElementById('editTermName').value,
+                        definition: document.getElementById('editTermDescription').value,
+                        discipline_id: document.getElementById('editTermDiscipline').value || null,
+                        course_id: document.getElementById('editTermCourse').value || null,
+                        specialty_id: document.getElementById('editTermSpecialty').value || null,
+                    };
+
+                    console.log(`Отправляемые данные для обновления термина ID ${termId}:`, updatedTermData);
+
+                    try {
+                        const response = await fetchWithAuth(`${API_BASE}/terms/${termId}/`, {
+                            method: 'PUT', // Используем PUT для полного обновления
+                            body: JSON.stringify(updatedTermData)
+                        });
+
+                        const result = await response.json();
+
+                        console.log(`Ответ от /api/terms/${termId}/ (PUT):`, response.status, result);
+
+                        if (response.ok) {
+                            alert('Изменения успешно сохранены!');
+                            // Возвращаемся к списку терминов или скрываем область
+                            // Можно вызвать функцию отображения списка терминов заново
+                             termManagementArea.style.display = 'none';
+                        } else {
+                             const errorMessage = result.detail || (result.name ? `Ошибка: ${result.name}` : response.statusText);
+                            alert(`Ошибка при сохранении изменений: ${errorMessage}`);
+                            console.error('Ошибка при сохранении изменений термина:', result);
+                        }
+                    } catch (error) {
+                        console.error('Ошибка при запросе сохранения изменений термина:', error);
+                        alert('Произошла ошибка при сохранении изменений термина.');
+                    }
+                });
+
+                // Добавляем слушатель для кнопки отмены
+                document.getElementById('cancelEditButton').addEventListener('click', () => {
+                    console.log('Нажата кнопка "Отмена" при редактировании.');
+                    termManagementArea.style.display = 'none'; // Просто скрываем область
+                    // Или можно вернуться к списку терминов: editTermsButton.click();
+                });
+
+                // Добавляем слушатель для кнопки удаления
+                document.getElementById('deleteTermButton').addEventListener('click', async () => {
+                    console.log('Нажата кнопка "Удалить термин" для termId:', termId);
+                    if (confirm('Вы уверены, что хотите удалить этот термин?')) {
+                        try {
+                            console.log('Отправка запроса на удаление термина:', termId);
+                            const response = await fetchWithAuth(`${API_BASE}/terms/${termId}/`, {
+                                method: 'DELETE',
+                            });
+
+                            console.log(`Ответ от /api/terms/${termId}/ (DELETE):`, response.status);
+
+                            if (response.ok) {
+                                alert('Термин успешно удален!');
+                                // Скрываем область и, возможно, обновляем список терминов
+                                termManagementArea.style.display = 'none';
+                                // Если вы находились в списке терминов для редактирования, возможно, стоит его обновить
+                                // editTermsButton.click(); // Можно вызвать клик по кнопке Редактировать, чтобы обновить список
+                            } else {
+                                const result = await response.json();
+                                const errorMessage = result.detail || response.statusText;
+                                alert(`Ошибка при удалении термина: ${errorMessage}`);
+                                console.error('Ошибка при удалении термина:', result);
+                            }
+                        } catch (error) {
+                            console.error('Ошибка при запросе удаления термина:', error);
+                            alert('Произошла ошибка при удалении термина.');
+                        }
+                    }
+                });
+
+            } catch (error) {
+                console.error('Ошибка в editTerm:', error);
+                termManagementArea.innerHTML = `<h3>Ошибка</h3><p>Не удалось загрузить данные термина для редактирования: ${error.message}</p>`;
+            }
+        }
+
+        // Функция для получения информации о пользователе (требует аутентификации)
+        async function fetchUserInfo() {
+            const accessToken = localStorage.getItem('accessToken');
+            if (!accessToken) {
+                console.log('Токен не найден, показываем формы авторизации');
+                return showAuthForms();
+            }
+
+            try {
+                console.log('Отправляем запрос на получение информации о пользователе');
+                const response = await fetch(`${API_BASE}/users/me/`, {
+                    headers: {
+                        'Authorization': `Bearer ${accessToken}`
+                    }
+                });
+
+                if (response.ok) {
+                    const userData = await response.json();
+                    console.log('Получены данные пользователя:', userData);
+                    showMainContent(userData.username);
+                    if (userData.role) {
+                        localStorage.setItem('userRole', userData.role);
+                        console.log('Роль пользователя сохранена:', userData.role);
+                    }
+                } else {
+                    console.error('Ошибка получения информации о пользователе:', response.status);
+                    logout();
+                }
+            } catch (error) {
+                console.error('Ошибка при запросе информации о пользователе:', error);
+                logout();
+            }
+        }
+
+        // Функция для обработки входа
+        console.log('Попытка привязать слушатель к loginButton'); // Отладочное сообщение
+        
+        // Оборачиваем привязку слушателя в DOMContentLoaded
+        document.addEventListener('DOMContentLoaded', () => {
+            // ... существующие слушатели (loginButton, showRegisterFormLink, showLoginFormLink) ...
+
+            // Добавляем слушатели для кнопок преподавателя
+            if (teacherPanel) { // Проверяем, существует ли панель преподавателя (она видна только преподавателям)
+                addTermButton.addEventListener('click', () => {
+                    console.log('Нажата кнопка "Добавить термин"');
+                    termManagementArea.style.display = 'block';
+                    // Вставляем форму для добавления термина
+                    termManagementArea.innerHTML = `
+                        <h3>Добавить новый термин</h3>
+                        <form id="addTermForm">
+                            <div style="margin-bottom: 10px;">
+                                <label for="termName" style="display: block; margin-bottom: 5px;">Название термина:</label>
+                                <input type="text" id="termName" style="width: calc(100% - 22px); padding: 8px; border: 1px solid #ccc; border-radius: 4px;" required>
+                            </div>
+                            <div style="margin-bottom: 10px;">
+                                <label for="termDescription" style="display: block; margin-bottom: 5px;">Описание:</label>
+                                <textarea id="termDescription" style="width: calc(100% - 22px); padding: 8px; border: 1px solid #ccc; border-radius: 4px;" rows="4" required></textarea>
+                            </div>
+                            <div style="margin-bottom: 10px;">
+                                <label for="termDiscipline" style="display: block; margin-bottom: 5px;">Дисциплина:</label>
+                                <select id="termDiscipline" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                                    <!-- Опции будут загружены с бэкенда -->
+                                    <option value="">Выберите дисциплину</option>
+                                </select>
+                            </div>
+                            <div style="margin-bottom: 10px;">
+                                <label for="termCourse" style="display: block; margin-bottom: 5px;">Курс:</label>
+                                <select id="termCourse" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                                     <!-- Опции будут загружены с бэкенда -->
+                                    <option value="">Выберите курс</option>
+                                </select>
+                            </div>
+                            <div style="margin-bottom: 10px;">
+                                <label for="termSpecialty" style="display: block; margin-bottom: 5px;">Специальность:</label>
+                                <select id="termSpecialty" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                                     <!-- Опции будут загружены с бэкенда -->
+                                    <option value="">Выберите специальность</option>
+                                </select>
+                            </div>
+                            <button type="submit" style="padding: 8px 16px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer;">Сохранить термин</button>
+                        </form>
+                    `;
+                    // Здесь можно вызвать функцию для загрузки опций для select
+                    fetchDisciplineCourseSpecialtyOptions();
+
+                    // Добавляем слушатель события submit для формы
+                    const addTermForm = document.getElementById('addTermForm');
+                    addTermForm.addEventListener('submit', async (event) => {
+                        event.preventDefault(); // Предотвращаем стандартную отправку формы
+
+                        console.log('Нажата кнопка "Сохранить термин". Отправка данных...');
+
+                        const termName = document.getElementById('termName').value;
+                        const termDescription = document.getElementById('termDescription').value;
+                        const termDisciplineId = document.getElementById('termDiscipline').value;
+                        const termCourseId = document.getElementById('termCourse').value;
+                        const termSpecialtyId = document.getElementById('termSpecialty').value;
+
+                        // Собираем данные для отправки. Используем null для полей, которые не выбраны (пустая строка value)
+                        const termData = {
+                            name: termName,
+                            definition: termDescription,
+                            discipline_id: termDisciplineId || null, // Отправляем null, если не выбрано
+                            course_id: termCourseId || null,       // Отправляем null, если не выбрано
+                            specialty_id: termSpecialtyId || null,     // Отправляем null, если не выбрано
+                        };
+                        
+                        console.log('Отправляемые данные:', termData);
+
+                        try {
+                            const response = await fetchWithAuth(`${API_BASE}/terms/`, {
+                                method: 'POST',
+                                body: JSON.stringify(termData)
+                            });
+
+                            const result = await response.json();
+
+                            console.log('Ответ от /api/terms/ (POST):', response.status, result);
+
+                            if (response.ok) {
+                                alert('Термин успешно добавлен!');
+                                // Очищаем форму или скрываем область
+                                termManagementArea.style.display = 'none';
+                                // Возможно, стоит обновить список терминов в другом месте, если он будет отображаться
+                            } else {
+                                // Обрабатываем ошибки валидации или другие ошибки с бэкенда
+                                const errorMessage = result.detail || (result.name ? `Ошибка: ${result.name}` : response.statusText);
+                                alert(`Ошибка при добавлении термина: ${errorMessage}`);
+                                console.error('Ошибка при добавлении термина:', result);
+                            }
+                        } catch (error) {
+                            console.error('Ошибка при запросе добавления термина:', error);
+                            alert('Произошла ошибка при добавлении термина.');
+                        }
+                    });
+
+                });
+
+                editTermsButton.addEventListener('click', async () => {
+                    console.log('Нажата кнопка "Редактировать термины"');
+                    termManagementArea.style.display = 'block';
+                    termManagementArea.innerHTML = '<h3>Редактировать термины</h3><p>Загрузка списка терминов...</p>';
+
+                    try {
+                        const response = await fetchWithAuth(`${API_BASE}/terms/`);
+
+                        if (!response.ok) {
+                            throw new Error('Ошибка загрузки списка терминов');
+                        }
+
+                        const terms = await response.json();
+                        console.log('Получен список терминов для редактирования:', terms);
+
+                        if (terms && terms.length > 0) {
+                            let termsListHtml = '<h3>Выберите термин для редактирования:</h3><ul>';
+                            terms.forEach(term => {
+                                // Добавляем data-атрибуты для хранения ID и, возможно, других данных
+                                termsListHtml += `<li class="term-item" data-term-id="${term.id}" data-term-name="${term.name}">${term.name}</li>`;
+                            });
+                            termsListHtml += '</ul>';
+                            termManagementArea.innerHTML = termsListHtml;
+
+                            // Добавляем слушатели клика к элементам списка
+                            termManagementArea.querySelectorAll('.term-item').forEach(item => {
+                                item.addEventListener('click', () => {
+                                    const termId = item.dataset.termId;
+                                    const termName = item.dataset.termName;
+                                    console.log(`Выбран термин для редактирования: ${termName} (ID: ${termId})`);
+                                    // Здесь будет вызвана функция для загрузки данных термина и отображения формы
+                                    editTerm(termId); // <-- Вызываем новую функцию
+                                });
+                            });
+
+                        } else {
+                            termManagementArea.innerHTML = '<h3>Редактировать термины</h3><p>Термины не найдены.</p>';
+                        }
+
+                    } catch (error) {
+                        console.error('Ошибка при загрузке списка терминов для редактирования:', error);
+                        termManagementArea.innerHTML = `<h3>Редактировать термины</h3><p>Ошибка загрузки терминов: ${error.message}</p>`;
+                    }
+                });
+
+                manageConnectionsButton.addEventListener('click', async () => { // Добавляем async
+                    console.log('Нажата кнопка "Управление связями"');
+                    termManagementArea.style.display = 'block';
+                    // Вставляем форму для добавления связей
+                    termManagementArea.innerHTML = `
+                        <h3>Добавить новую связь между терминами</h3>
+                        <form id="addLinkForm">
+                            <div style="margin-bottom: 10px;">
+                                <label for="sourceTermInput" style="display: block; margin-bottom: 5px;">Исходный термин (ID или Название):</label>
+                                <input type="text" id="sourceTermInput" style="width: calc(100% - 22px); padding: 8px; border: 1px solid #ccc; border-radius: 4px;" required>
+                            </div>
+                            <div style="margin-bottom: 10px;">
+                                <label for="targetTermInput" style="display: block; margin-bottom: 5px;">Целевой термин (ID или Название):</label>
+                                <input type="text" id="targetTermInput" style="width: calc(100% - 22px); padding: 8px; border: 1px solid #ccc; border-radius: 4px;" required>
+                            </div>
+                            <div style="margin-bottom: 10px;">
+                                <label for="linkTypeSelect" style="display: block; margin-bottom: 5px;">Тип связи:</label>
+                                <select id="linkTypeSelect" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;" required>
+                                    <option value="">Выберите тип связи</option>
+                                    <option value="related">Связан с</option>
+                                    <option value="example">Пример</option>
+                                    <option value="synonym">Синоним</option>
+                                    <!-- Добавьте другие типы связей, если они есть в модели -->
+                                </select>
+                            </div>
+                            <button type="submit" style="padding: 8px 16px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer;">Создать связь</button>
+                            <button type="button" id="cancelAddLinkButton" style="padding: 8px 16px; background-color: #ccc; color: black; border: none; border-radius: 4px; cursor: pointer; margin-left: 10px;">Отмена</button>
+                        </form>
+                    `;
+
+                    // Добавляем слушатель события submit для формы добавления связи
+                    const addLinkForm = document.getElementById('addLinkForm');
+                    addLinkForm.addEventListener('submit', async (event) => {
+                        event.preventDefault(); // Предотвращаем стандартную отправку формы
+
+                        console.log('Нажата кнопка "Создать связь". Отправка данных...');
+
+                        const sourceTermInput = document.getElementById('sourceTermInput').value;
+                        const targetTermInput = document.getElementById('targetTermInput').value;
+                        const linkType = document.getElementById('linkTypeSelect').value;
+
+                        // Пока предполагаем, что пользователь вводит ID. Нужно будет добавить логику поиска по названию.
+                        const sourceTermId = parseInt(sourceTermInput, 10); // Пытаемся преобразовать в число (ID)
+                        const targetTermId = parseInt(targetTermInput, 10); // Пытаемся преобразовать в число (ID)
+
+                        // Проверяем, что введены числа (ID)
+                        if (isNaN(sourceTermId) || isNaN(targetTermId)) {
+                            alert('Пожалуйста, введите числовые ID терминов.');
+                            console.error('Неверный ввод ID терминов.');
+                            return;
+                        }
+
+                        const linkData = {
+                            source_id: sourceTermId,
+                            target_id: targetTermId,
+                            link_type: linkType
+                        };
+
+                        console.log('Отправляемые данные связи:', linkData);
+
+                        try {
+                            const response = await fetchWithAuth(`${API_BASE}/links/`, {
+                                method: 'POST',
+                                body: JSON.stringify(linkData)
+                            });
+
+                            const result = await response.json();
+
+                            console.log('Ответ от /api/links/ (POST):', response.status, result);
+
+                            if (response.ok) {
+                                alert('Связь успешно добавлена!');
+                                // Очищаем форму или скрываем область
+                                termManagementArea.style.display = 'none';
+                            } else {
+                                const errorMessage = result.detail || response.statusText;
+                                alert(`Ошибка при добавлении связи: ${errorMessage}`);
+                                console.error('Ошибка при добавлении связи:', result);
+                            }
+                        } catch (error) {
+                            console.error('Ошибка при запросе добавления связи:', error);
+                            alert('Произошла ошибка при добавлении связи.');
+                        }
+                    });
+
+                     // Добавляем слушатель для кнопки отмены
+                     document.getElementById('cancelAddLinkButton').addEventListener('click', () => {
+                         console.log('Нажата кнопка "Отмена" при добавлении связи.');
+                         termManagementArea.style.display = 'none'; // Просто скрываем область
+                     });
+
+                });
+
+            } else {
+                termManagementArea.innerHTML = '<h3>Редактировать термины</h3><p>Термины не найдены.</p>';
+            }
+        });
+
+        // Функция для загрузки данных термина и отображения формы редактирования
+        async function editTerm(termId) {
+            console.log(`Загрузка данных для редактирования термина ID: ${termId}`);
+            termManagementArea.innerHTML = '<p>Загрузка данных термина...</p>';
+            termManagementArea.style.display = 'block';
+
+            try {
+                // Загружаем данные термина
+                const termResponse = await fetchWithAuth(`${API_BASE}/terms/${termId}/`);
+                if (!termResponse.ok) {
+                    throw new Error('Ошибка загрузки данных термина');
+                }
+                const termData = await termResponse.json();
+                console.log('Данные термина получены:', termData);
+
+                // Загружаем опции для выпадающих списков (дисциплины, курсы, специальности)
+                const [disciplinesResponse, coursesResponse, specialtiesResponse] = await Promise.all([
+                    fetchWithAuth(`${API_BASE}/disciplines/`),
+                    fetchWithAuth(`${API_BASE}/courses/`),
+                    fetchWithAuth(`${API_BASE}/specialties/`)
+                ]);
+
+                if (!disciplinesResponse.ok || !coursesResponse.ok || !specialtiesResponse.ok) {
+                    throw new Error('Ошибка загрузки опций для формы');
+                }
+
+                const disciplines = await disciplinesResponse.json();
+                const courses = await coursesResponse.json();
+                const specialties = await specialtiesResponse.json();
+
+                console.log('Опции для формы получены:', { disciplines, courses, specialties });
+
+                // Генерируем HTML формы редактирования (повторно используем структуру формы добавления)
+                termManagementArea.innerHTML = `
+                    <h3>Редактировать термин: ${termData.name} (ID: ${termData.id})</h3>
+                    <form id="editTermForm">
+                        <input type="hidden" id="editTermId" value="${termData.id}">
+                        <div style="margin-bottom: 10px;">
+                            <label for="editTermName" style="display: block; margin-bottom: 5px;">Название термина:</label>
+                            <input type="text" id="editTermName" style="width: calc(100% - 22px); padding: 8px; border: 1px solid #ccc; border-radius: 4px;" value="${termData.name}" required>
+                        </div>
+                        <div style="margin-bottom: 10px;">
+                            <label for="editTermDescription" style="display: block; margin-bottom: 5px;">Описание:</label>
+                            <textarea id="editTermDescription" style="width: calc(100% - 22px); padding: 8px; border: 1px solid #ccc; border-radius: 4px;" rows="4" required>${termData.definition}</textarea>
+                        </div>
+                        <div style="margin-bottom: 10px;">
+                            <label for="editTermDiscipline" style="display: block; margin-bottom: 5px;">Дисциплина:</label>
+                            <select id="editTermDiscipline" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                                <option value="">Выберите дисциплину</option>
+                                ${disciplines.map(item => `<option value="${item.id}"${termData.discipline && termData.discipline.id === item.id ? ' selected' : ''}>${item.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div style="margin-bottom: 10px;">
+                            <label for="editTermCourse" style="display: block; margin-bottom: 5px;">Курс:</label>
+                            <select id="editTermCourse" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                                 <option value="">Выберите курс</option>
+                                ${courses.map(item => `<option value="${item.id}"${termData.course && termData.course.id === item.id ? ' selected' : ''}>${item.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div style="margin-bottom: 10px;">
+                            <label for="editTermSpecialty" style="display: block; margin-bottom: 5px;">Специальность:</label>
+                            <select id="editTermSpecialty" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                                 <option value="">Выберите специальность</option>
+                                ${specialties.map(item => `<option value="${item.id}"${termData.specialty && termData.specialty.id === item.id ? ' selected' : ''}>${item.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <button type="submit" style="padding: 8px 16px; background-color: #2196F3; color: white; border: none; border-radius: 4px; cursor: pointer;">Сохранить изменения</button>
+                        <button type="button" id="cancelEditButton" style="padding: 8px 16px; background-color: #ccc; color: black; border: none; border-radius: 4px; cursor: pointer; margin-left: 10px;">Отмена</button>
+                        <!-- Добавляем кнопку Удалить -->
+                        <button type="button" id="deleteTermButton" style="padding: 8px 16px; background-color: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; margin-left: 10px;">Удалить термин</button>
+                    </form>
+                `;
+
+                // Добавляем слушатель события submit для формы редактирования
+                const editTermForm = document.getElementById('editTermForm');
+                editTermForm.addEventListener('submit', async (event) => {
+                    event.preventDefault(); // Предотвращаем стандартную отправку формы
+
+                    console.log('Нажата кнопка "Сохранить изменения". Отправка данных...');
+
+                    const updatedTermData = {
+                        name: document.getElementById('editTermName').value,
+                        definition: document.getElementById('editTermDescription').value,
+                        discipline_id: document.getElementById('editTermDiscipline').value || null,
+                        course_id: document.getElementById('editTermCourse').value || null,
+                        specialty_id: document.getElementById('editTermSpecialty').value || null,
+                    };
+
+                    console.log(`Отправляемые данные для обновления термина ID ${termId}:`, updatedTermData);
+
+                    try {
+                        const response = await fetchWithAuth(`${API_BASE}/terms/${termId}/`, {
+                            method: 'PUT', // Используем PUT для полного обновления
+                            body: JSON.stringify(updatedTermData)
+                        });
+
+                        const result = await response.json();
+
+                        console.log(`Ответ от /api/terms/${termId}/ (PUT):`, response.status, result);
+
+                        if (response.ok) {
+                            alert('Изменения успешно сохранены!');
+                            // Возвращаемся к списку терминов или скрываем область
+                            // Можно вызвать функцию отображения списка терминов заново
+                             termManagementArea.style.display = 'none';
+                        } else {
+                             const errorMessage = result.detail || (result.name ? `Ошибка: ${result.name}` : response.statusText);
+                            alert(`Ошибка при сохранении изменений: ${errorMessage}`);
+                            console.error('Ошибка при сохранении изменений термина:', result);
+                        }
+                    } catch (error) {
+                        console.error('Ошибка при запросе сохранения изменений термина:', error);
+                        alert('Произошла ошибка при сохранении изменений термина.');
+                    }
+                });
+
+                // Добавляем слушатель для кнопки отмены
+                document.getElementById('cancelEditButton').addEventListener('click', () => {
+                    console.log('Нажата кнопка "Отмена" при редактировании.');
+                    termManagementArea.style.display = 'none'; // Просто скрываем область
+                    // Или можно вернуться к списку терминов: editTermsButton.click();
+                });
+
+                // Добавляем слушатель для кнопки удаления
+                document.getElementById('deleteTermButton').addEventListener('click', async () => {
+                    console.log('Нажата кнопка "Удалить термин" для termId:', termId);
+                    if (confirm('Вы уверены, что хотите удалить этот термин?')) {
+                        try {
+                            console.log('Отправка запроса на удаление термина:', termId);
+                            const response = await fetchWithAuth(`${API_BASE}/terms/${termId}/`, {
+                                method: 'DELETE',
+                            });
+
+                            console.log(`Ответ от /api/terms/${termId}/ (DELETE):`, response.status);
+
+                            if (response.ok) {
+                                alert('Термин успешно удален!');
+                                // Скрываем область и, возможно, обновляем список терминов
+                                termManagementArea.style.display = 'none';
+                                // Если вы находились в списке терминов для редактирования, возможно, стоит его обновить
+                                // editTermsButton.click(); // Можно вызвать клик по кнопке Редактировать, чтобы обновить список
+                            } else {
+                                const result = await response.json();
+                                const errorMessage = result.detail || response.statusText;
+                                alert(`Ошибка при удалении термина: ${errorMessage}`);
+                                console.error('Ошибка при удалении термина:', result);
+                            }
+                        } catch (error) {
+                            console.error('Ошибка при запросе удаления термина:', error);
+                            alert('Произошла ошибка при удалении термина.');
+                        }
+                    }
+                });
+
+            } catch (error) {
+                console.error('Ошибка в editTerm:', error);
+                termManagementArea.innerHTML = `<h3>Ошибка</h3><p>Не удалось загрузить данные термина для редактирования: ${error.message}</p>`;
+            }
+        }
+
+        // Функция для обработки выхода
+        logoutButton.addEventListener('click', logout);
+
+        function logout() {
+            localStorage.removeItem('accessToken');
+            localStorage.removeItem('refreshToken');
+            showAuthForms(); // Показываем формы авторизации
+            // Можно также очистить чат и граф, если нужно
+            chatMessages.innerHTML = '';
+            termsListElement.innerHTML = '';
+            graphContainer.innerHTML = '';
+            hideTermDetails();
+            // Добавляем приветственное сообщение снова после выхода
+            addMessage('ai', 'Здравствуйте! Я Ассоциатор-Бот. Пожалуйста, напишите предложение, и я найду в нем термины из базы данных.', new Date());
+        }
+
+        // Модифицируем функцию fetch чтобы добавить токен
+        async function fetchWithAuth(url, options = {}) {
+            const accessToken = localStorage.getItem('accessToken');
+
+            const headers = {
+                'Content-Type': 'application/json',
+                ...options.headers // Сохраняем любые существующие заголовки из options
+            };
+
+            if (accessToken) {
+                headers['Authorization'] = `Bearer ${accessToken}`;
+            }
+
+            // Формируем новый объект options для fetch
+            const fetchOptions = {
+                ...options, // Копируем все остальные свойства из options (method, body и т.д.)
+                headers: headers // Добавляем правильно сформированный объект заголовков
+            };
+
+            const response = await fetch(url, fetchOptions);
+
+            // Если получили 401, возможно, токен устарел и нужно обновить
+            // Здесь можно добавить логику обновления токена
+            // В текущей реализации просто выйдем, если 401
+            if (response.status === 401) {
+                console.error('Ошибка 401: Необходима повторная авторизация.');
+                // Попробуйте обновить токен или просто выйдите
+                logout(); // Простой выход при 401
+                // Вернем некий объект, чтобы предотвратить дальнейшую обработку в вызывающем коде
+                return { ok: false, status: 401, json: async () => ({ error: 'Unauthorized' }) };
+            }
+
+            return response;
+        }
+
+        // Обновляем использование fetch в analyzeButton и fetchGraphData
+
+        document.getElementById('analyzeButton').addEventListener('click', async () => {
+            const sentence = sentenceInput.value;
+            termsListElement.innerHTML = '';
+            graphContainer.innerHTML = '';
+            hideTermDetails();
+            if (!sentence) return;
+            addMessage('user', sentence, new Date());
+            sentenceInput.value = '';
+            analyzeButton.disabled = true;
+            loadingIndicator.style.display = 'block';
+            try {
+                // Используем новую функцию fetchWithAuth
+                const response = await fetchWithAuth(`${API_BASE}/process-sentence/`, {
+                    method: 'POST',
+                    body: JSON.stringify({ sentence: sentence })
+                });
+                const data = await response.json();
+                const currentTime = new Date();
+
+                console.log('Получен ответ от /api/process-sentence/', response.status, data); // Отладочный вывод
+
+                if (response.ok) {
+                    const termData = data.terms;
+                    console.log('Обработка успешного ответа. termData:', termData); // Отладочный вывод
+                    const aiResponseMessage = termData && termData.length > 0
+                        ? 'Выделенные термины: ' + termData.map(t => t.name).join(', ')
+                        : 'К сожалению, термины не найдены.';
+                    addMessage('ai', aiResponseMessage, currentTime);
+
+                    if (termData && termData.length > 0) {
+                        document.getElementById('results').style.display = 'block';
+                        termsListElement.innerHTML = '';
+                        termData.forEach(term => {
+                            console.log('Добавляем термин в список:', term); // Отладочный вывод
+                            const li = document.createElement('li');
+                            li.textContent = term.name;
+                            li.classList.add('term-item');
+                            li.dataset.termId = term.id;
+                            li.addEventListener('click', () => {
+                                console.log('Клик по элементу списка термина с ID:', term.id); // Новый отладочный вывод
+                                console.log('Кликнули по термину в списке:', term.name, 'ID:', term.id);
+                                fetchGraphData(term.id); // Передаем ID
+                            });
+                            termsListElement.appendChild(li);
+                        });
+                    } else {
+                        document.getElementById('results').style.display = 'none';
+                        termsListElement.innerHTML = '';
+                    }
+                } else if (response.status === 401) {
+                    // Обработка 401 уже внутри fetchWithAuth, здесь просто ничего не делаем, так как fetchWithAuth вызовет logout
+                    console.log('Обработка 401 после fetchWithAuth.');
+                } else {
+                    const errorMessage = `Ошибка при обработке: ${data.error || response.statusText}`;
+                    addMessage('ai', errorMessage, currentTime);
+                    termsListElement.innerHTML = `<li>Произошла ошибка при отправке запроса: ${errorMessage}</li>`;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                const errorMessage = `Произошла ошибка при отправке запроса: ${error.message}`;
+                addMessage('ai', errorMessage, new Date());
+                termsListElement.innerHTML = `<li>${errorMessage}</li>`;
+            } finally {
+                loadingIndicator.style.display = 'none';
+                analyzeButton.disabled = false;
+            }
+        });
+
+        async function fetchGraphData(termId) {
+            graphContainer.innerHTML = '';
+            hideTermDetails();
+            loadingIndicator.style.display = 'block';
+            console.log(`Загрузка данных связей для термина ID: ${termId}...`);
+            try {
+                // Используем новую функцию fetchWithAuth
+                const response = await fetchWithAuth(`${API_BASE}/terms/${termId}/connections/`);
+                const data = await response.json();
+
+                console.log('Данные связей получены:', data);
+
+                if (response.ok) {
+                    console.log('Данные графа для термина ', termId, ':', data);
+                    if (data.term && data.links && data.connected_terms) {
+                        // Заполняем список связей
+                        const linksListElement = document.getElementById('linksList');
+                        linksListElement.innerHTML = ''; // Очищаем предыдущие связи
+                        data.links.forEach(link => {
+                            const li = document.createElement('li');
+                            // Определяем, какой термин является исходным, а какой целевым относительно выбранного
+                            const sourceTermName = link.source.id === data.term.id ? data.term.name : data.connected_terms.find(t => t.id === link.source.id)?.name || 'Неизвестный термин';
+                            const targetTermName = link.target.id === data.term.id ? data.term.name : data.connected_terms.find(t => t.id === link.target.id)?.name || 'Неизвестный термин';
+                            
+                            li.innerHTML = `
+                                <span>${sourceTermName} &rarr; ${targetTermName} (${link.link_type || 'связан с'})</span>
+                                <button class="delete-link-button" data-link-id="${link.id}">Удалить</button>
+                            `;
+                            linksListElement.appendChild(li);
+                        });
+
+                        // Добавляем слушатели кнопок удаления связей
+                        linksListElement.querySelectorAll('.delete-link-button').forEach(button => {
+                            button.addEventListener('click', async (event) => {
+                                const linkId = event.target.dataset.linkId;
+                                console.log('Нажата кнопка "Удалить связь" для ID:', linkId);
+                                if (confirm('Вы уверены, что хотите удалить эту связь?')) {
+                                    try {
+                                        console.log('Отправка запроса на удаление связи:', linkId);
+                                        const response = await fetchWithAuth(`${API_BASE}/links/${linkId}/`, {
+                                            method: 'DELETE',
+                                        });
+
+                                        console.log(`Ответ от /api/links/${linkId}/ (DELETE):`, response.status);
+
+                                        if (response.ok) {
+                                            alert('Связь успешно удалена!');
+                                            // Обновляем список связей и граф после удаления
+                                            fetchGraphData(termId); 
+                                        } else {
+                                            const result = await response.json();
+                                            const errorMessage = result.detail || response.statusText;
+                                            alert(`Ошибка при удалении связи: ${errorMessage}`);
+                                            console.error('Ошибка при удалении связи:', result);
+                                        }
+                                    } catch (error) {
+                                        console.error('Ошибка при запросе удаления связи:', error);
+                                        alert('Произошла ошибка при удалении связи.');
+                                    }
+                                }
+                            });
+                        });
+
+                        // Строим граф
+                        const nodes = new vis.DataSet([
+                            { id: data.term.id, label: data.term.name, title: data.term.definition || data.term.name, group: "selected" },
+                            ...data.connected_terms.map(t => ({ id: t.id, label: t.name, title: t.definition || t.name, group: "connected" }))
+                        ]);
+                        const edges = new vis.DataSet(
+                            data.links.map(link => ({
+                                from: link.source.id,
+                                to: link.target.id,
+                                label: link.link_type || "связан с",
+                                arrows: 'to'
+                            }))
+                        );
+                        const graphData = { nodes, edges };
+                        console.log('Данные для визуализации графа:', graphData); // Отладочный вывод
+                        visualizeGraph(graphData);
+                        displayTermDetails(data.term); // Отображаем детали выбранного термина
+                    } else {
+                        console.error('Получены некорректные данные для графа:', data);
+                        graphContainer.innerHTML = '<p>Не удалось загрузить связи для данного термина или данные некорректны.</p>';
+                    }
+                } else if (response.status === 401) {
+                    // Обработка 401 уже внутри fetchWithAuth
+                    console.log('Обработка 401 после fetchWithAuth.');
+                } else {
+                    const errorData = await response.json(); // Получаем данные об ошибке
+                    console.error('Ошибка при получении данных графа:', errorData.error || response.statusText);
+                    graphContainer.innerHTML = `<p>Ошибка при загрузке графа: ${errorData.error || response.statusText}</p>`;
+                }
+            } catch (error) {
+                console.error('Произошла ошибка при запросе данных графа:', error);
+                graphContainer.innerHTML = `<p>Произошла ошибка: ${error.message}</p>`;
+            } finally {
+                loadingIndicator.style.display = 'none';
+            }
+        }
+
+        // Функция для визуализации графа с помощью vis.js
+        function visualizeGraph(graphData) {
+            console.log('Попытка визуализировать граф с данными:', graphData); // Отладочный вывод
+            const container = document.getElementById('graphContainer');
+            if (!container) {
+                console.error('Контейнер для графа не найден!'); // Отладочный вывод
+                return;
+            }
+            // Проверяем, существует ли уже граф и уничтожаем его, чтобы избежать дублирования
+            if (container.network) {
+                console.log('Уничтожение предыдущего экземпляра графа.'); // Отладочный вывод
+                container.network.destroy();
+                delete container.network; // Убедимся, что ссылка удалена
+            }
+            
+            // Проверяем, что данные для визуализации не пусты
+            if (!graphData || !graphData.nodes || graphData.nodes.length === 0) {
+                console.log('Данные для графа пусты или некорректны, граф не будет отображен.', graphData); // Отладочный вывод
+                graphContainer.innerHTML = '<p>Нет связей для отображения.</p>'; // Сообщение, если нет данных
+                return;
+            }
+
+            console.log('Создание нового экземпляра графа vis.js'); // Отладочный вывод
+            const options = {
+                nodes: {
+                    shape: 'dot',
+                    size: 15,
+                    font: {
+                        size: 14,
+                        color: '#000'
+                    },
+                    borderWidth: 2
+                },
+                edges: {
+                    width: 2,
+                    arrows: 'to',
+                    color: {
+                        color:'#ccc',
+                        highlight:'#999'
+                    }
+                },
+                physics: {
+                    enabled: true,
+                    barnesHut: {
+                         gravitationalConstant: -2000,
+                         centralGravity: 0.3,
+                         springLength: 120,
+                         springConstant: 0.04,
+                         damping: 0.09,
+                         avoidOverlap: 0.5 // Увеличим избегание перекрытия
+                    }                    
+                },
+                interaction: {
+                    dragNodes:true,
+                    dragView: true,
+                    zoomView: true
+                },
+                groups: { // Добавляем настройки групп
+                    selected: { // Стиль для выбранного термина
+                        color: { background: '#FF9800', border: '#F57C00' }, // Оранжевый цвет
+                        size: 20, // Увеличим размер
+                        font: { color: '#333' }
+                    },
+                    connected: { // Стиль для связанных терминов
+                        color: { background: '#2196F3', border: '#1976D2' }, // Синий цвет
+                        size: 15, // Стандартный размер
+                        font: { color: '#000' }
+                    }
+                }
+            };
+
+            const network = new vis.Network(container, graphData, options);
+
+             // Опционально: отключить физику после стабилизации для статичного графа
+             network.once('stabilized', function() {
+                 network.setOptions( { physics: false } );
+             });
+
+             // Добавляем обработчик клика по узлу графа
+             network.on("selectNode", function (params) {
+                 if (params.nodes.length > 0) {
+                     const nodeId = params.nodes[0];
+                     // Получаем данные узла из DataSet
+                     const clickedNodeBasic = graphData.nodes.get(nodeId);
+                     console.log('Кликнули по узлу графа:', clickedNodeBasic.label, 'ID:', clickedNodeBasic.id);
+                     
+                     // Теперь мы можем использовать ID узла, чтобы, например, загрузить его связи
+                     // Или, если мы уже загрузили все необходимые данные, просто отобразить их
+                     // В данном случае, детали термина уже доступны в данных, используемых для визуализации графа
+                     
+                     // Ищем полные детали термина среди загруженных данных
+                     let clickedNodeFullDetails = null;
+                     if (data && data.term && data.term.id === nodeId) {
+                         clickedNodeFullDetails = data.term;
+                     } else if (data && data.connected_terms) {
+                         clickedNodeFullDetails = data.connected_terms.find(t => t.id === nodeId);
+                     }
+
+                     if (clickedNodeFullDetails) {
+                          console.log('Найдены полные детали для узла:', clickedNodeFullDetails);
+                          // Отображаем детали выбранного узла (термина)
+                          displayTermDetails(clickedNodeFullDetails); 
+                     } else {
+                         console.error('Полные детали для узла графа с ID', nodeId, 'не найдены.');
+                         // Можно скрыть детали или показать сообщение "Детали не найдены"
+                         hideTermDetails();
+                     }
+                     
+
+                     // Если вы хотите при клике на узел *графа* загружать его связи, вызовите fetchGraphData(nodeId);
+                     // Но по текущей задаче, клик на термин в списке отображает его связи.
+                 }
+             });
+        }
+
+        // Функция для отображения деталей термина на странице
+        function displayTermDetails(details) {
+            console.log('Отображение деталей термина:', details); // Отладочный вывод перед обработкой полей
+            detailTermNameElement.textContent = details.name || 'N/A'; // Используем details.name
+            detailDescriptionElement.textContent = details.definition || 'Нет описания.'; // Используем details.definition
+            
+            // Обрабатываем связанные дисциплины
+            const disciplineName = (details.discipline && details.discipline.name) ? details.discipline.name : 'Нет данных.';
+            detailDisciplinesElement.textContent = disciplineName;
+
+            // Обрабатываем связанные курсы
+            const courseName = (details.course && details.course.name) ? details.course.name : 'Нет данных.';
+            detailCoursesElement.textContent = courseName;
+            
+            // Можно добавить отображение специальности, если нужно
+            // const specialtyName = (details.specialty && details.specialty.name) ? details.specialty.name : 'Нет данных.';
+            // console.log('Связанная специальность:', specialtyName); // Отладочный вывод
+
+            termDetailsElement.style.display = 'block'; // Показать блок с деталями
+            addSaveTermButton(details.id);
+        }
+
+        // Функция для скрытия блока с деталями термина
+        function hideTermDetails() {
+            termDetailsElement.style.display = 'none';
+        }
+
+        // Функции для работы с сохраненными терминами
+        async function fetchSavedTerms() {
+            console.log('Вызвана функция fetchSavedTerms'); // Отладочное сообщение
+            try {
+                const response = await fetchWithAuth(`${API_BASE}/saved-terms/`);
+                console.log('Ответ от /api/saved-terms/', response.status); // Отладочное сообщение
+                if (response.ok) {
+                    const terms = await response.json();
+                    displaySavedTerms(terms);
+                } else {
+                    console.error('Ошибка при получении сохраненных терминов:', response.status);
+                }
+            } catch (error) {
+                console.error('Ошибка при запросе сохраненных терминов:', error);
+            }
+        }
+
+        function displaySavedTerms(terms) {
+            console.log('Отображение сохраненных терминов:', terms); // Отладочное сообщение
+            savedTermsListElement.innerHTML = ''; // Очищаем список на новой странице
+            if (terms && terms.length > 0) {
+                terms.forEach(item => { // Используем item для ясности, чтобы не путать с item.term
+                    const li = document.createElement('li');
+                    li.textContent = item.term.name; // Исправлено
+                    li.classList.add('term-item'); // Переиспользуем стиль
+                    li.dataset.termId = item.term.id; // Исправлено: сохраняем ID самого термина
+                    li.addEventListener('click', () => {
+                         console.log('Клик по сохраненному термину в списке:', item.term.name, 'ID:', item.term.id); // Отладочное сообщение
+                         // При клике на сохраненный термин, возвращаемся на главную и показываем граф
+                         showMainContent(usernameDisplay.textContent); // Вернуться на главную страницу
+                         fetchGraphData(item.term.id); // Исправлено: передаем ID самого термина
+                    });
+                    savedTermsListElement.appendChild(li);
+                });
+            } else {
+                 savedTermsListElement.innerHTML = '<li>У вас пока нет сохраненных терминов.</li>';
+            }
+             // Показываем страницу сохраненных терминов
+            mainAppContent.style.display = 'none';
+            savedTermsPage.style.display = 'block';
+        }
+
+        // Функции для работы с рекомендациями
+        async function fetchRecommendations() {
+            console.log('Вызвана функция fetchRecommendations'); // Отладочное сообщение
+            try {
+                // Используем новую функцию fetchWithAuth
+                const response = await fetchWithAuth(`${API_BASE}/recommendations/`, {
+                    method: 'POST', // Изменяем метод на POST
+                    body: JSON.stringify({}) // Отправляем пустое тело запроса
+                });
+                console.log('Ответ от /api/recommendations/', response.status); // Отладочное сообщение
+                if (response.ok) {
+                    const recommendations = await response.json();
+                    displayRecommendations(recommendations);
+                } else {
+                    console.error('Ошибка при получении рекомендаций:', response.status);
+                }
+            } catch (error) {
+                console.error('Ошибка при запросе рекомендаций:', error);
+            }
+        }
+
+        function displayRecommendations(recommendations) {
+            const termsList = document.getElementById('termsList');
+            termsList.innerHTML = '';
+            recommendations.forEach(term => {
+                const li = document.createElement('li');
+                li.textContent = term.name;
+                li.classList.add('term-item');
+                li.dataset.termId = term.id;
+                li.addEventListener('click', () => fetchGraphData(term.id));
+                termsList.appendChild(li);
+            });
+            document.getElementById('results').style.display = 'block';
+        }
+
+        // Функции для поиска терминов
+        async function searchTerms(query) {
+            console.log('Вызвана функция searchTerms с запросом:', query); // Отладочное сообщение
+            try {
+                const response = await fetchWithAuth(`${API_BASE}/terms/query/?q=${encodeURIComponent(query)}`);
+                console.log('Ответ от /api/terms/query/', response.status); // Отладочное сообщение
+                if (response.ok) {
+                    const terms = await response.json();
+                    displaySearchResults(terms);
+                } else {
+                    console.error('Ошибка при поиске терминов:', response.status);
+                }
+            } catch (error) {
+                console.error('Ошибка при запросе поиска терминов:', error);
+            }
+        }
+
+        function displaySearchResults(terms) {
+            const termsList = document.getElementById('termsList');
+            termsList.innerHTML = '';
+            terms.forEach(term => {
+                const li = document.createElement('li');
+                li.textContent = term.name;
+                li.classList.add('term-item');
+                li.dataset.termId = term.id;
+                li.addEventListener('click', () => fetchGraphData(term.id));
+                termsList.appendChild(li);
+            });
+            document.getElementById('results').style.display = 'block';
+        }
+
+        // Добавляем обработчики событий для кнопок
+        document.getElementById('showSavedTerms').addEventListener('click', () => {
+            console.log('Клик по кнопке "Мои сохраненные термины"'); // Отладочное сообщение
+            fetchSavedTerms();
+        });
+        document.getElementById('showRecommendations').addEventListener('click', () => {
+            console.log('Клик по кнопке "Рекомендации"'); // Отладочное сообщение
+            fetchRecommendations();
+        });
+        document.getElementById('showSearchTerms').addEventListener('click', () => {
+            console.log('Клик по кнопке "Поиск терминов"'); // Отладочное сообщение
+            document.getElementById('searchTermsPanel').style.display = 'block';
+        });
+        document.getElementById('searchTermsButton').addEventListener('click', () => {
+            console.log('Клик по кнопке "Найти"'); // Отладочное сообщение
+            const query = document.getElementById('termSearchInput').value;
+            if (query) {
+                searchTerms(query);
+            }
+        });
+
+        // Добавляем возможность сохранения термина при просмотре его деталей
+        function addSaveTermButton(termId) {
+            console.log('Вызвана функция addSaveTermButton для termId:', termId); // Отладочное сообщение
+            const termDetails = document.getElementById('termDetails');
+            // Удаляем предыдущую кнопку сохранения, если она есть
+            const existingSaveButton = termDetails.querySelector('button');
+            if (existingSaveButton) {
+                existingSaveButton.remove();
+            }
+            const saveButton = document.createElement('button');
+            saveButton.textContent = 'Сохранить термин';
+            saveButton.style.marginTop = '10px';
+            saveButton.style.padding = '8px 16px';
+            saveButton.style.backgroundColor = '#4CAF50';
+            saveButton.style.color = 'white';
+            saveButton.style.border = 'none';
+            saveButton.style.borderRadius = '4px';
+            saveButton.style.cursor = 'pointer';
+            console.log('Кнопка сохранения создана для termId:', termId); // Отладочное сообщение
+
+            saveButton.addEventListener('click', async () => {
+                console.log('Клик по кнопке "Сохранить термин" для termId:', termId); // Отладочное сообщение
+                try {
+                    console.log('Отправка запроса на сохранение термина:', { term_id: termId }); // Изменяем ключ на term_id
+                    const response = await fetchWithAuth(`${API_BASE}/saved-terms/`, {
+                        method: 'POST',
+                        body: JSON.stringify({ term_id: termId }) // Изменяем ключ на term_id
+                    });
+                    console.log('Ответ от /api/saved-terms/ (сохранение):', response.status); // Отладочное сообщение после fetch
+                    if (response.ok) {
+                        alert('Термин успешно сохранен!');
+                        console.log('Термин успешно сохранен на бэкенде'); // Отладочное сообщение
+                    } else {
+                        const data = await response.json();
+                        console.error('Ошибка при сохранении термина:', response.status, data); // Отладочное сообщение с ошибкой
+                        alert(data.detail || 'Ошибка при сохранении термина');
+                    }
+                } catch (error) {
+                    console.error('Ошибка при запросе сохранения термина:', error); // Отладочное сообщение с ошибкой fetch
+                    alert('Произошла ошибка при сохранении термина');
+                }
+            });
+
+            termDetails.appendChild(saveButton);
+            console.log('Кнопка сохранения добавлена в DOM для termId:', termId); // Отладочное сообщение
+        }
+
+        // Обработчик для кнопки "Назад" на странице сохраненных терминов
+        backToMainButton.addEventListener('click', () => {
+            console.log('Клик по кнопке "Назад" на странице сохраненных терминов'); // Отладочное сообщение
+            showMainContent(usernameDisplay.textContent); // Возвращаемся к основному содержимому
+             // Очищаем список сохраненных терминов при возвращении
+             savedTermsListElement.innerHTML = '';
+        });
+
+        // Оборачиваем привязку слушателя в DOMContentLoaded
+        document.addEventListener('DOMContentLoaded', () => {
+            // ... существующие слушатели (loginButton, showRegisterFormLink, showLoginFormLink) ...
+
+            // Добавляем слушатели для кнопок преподавателя
+            if (teacherPanel) { // Проверяем, существует ли панель преподавателя (она видна только преподавателям)
+                addTermButton.addEventListener('click', () => {
+                    console.log('Нажата кнопка "Добавить термин"');
+                    termManagementArea.style.display = 'block';
+                    // Вставляем форму для добавления термина
+                    termManagementArea.innerHTML = `
+                        <h3>Добавить новый термин</h3>
+                        <form id="addTermForm">
+                            <div style="margin-bottom: 10px;">
+                                <label for="termName" style="display: block; margin-bottom: 5px;">Название термина:</label>
+                                <input type="text" id="termName" style="width: calc(100% - 22px); padding: 8px; border: 1px solid #ccc; border-radius: 4px;" required>
+                            </div>
+                            <div style="margin-bottom: 10px;">
+                                <label for="termDescription" style="display: block; margin-bottom: 5px;">Описание:</label>
+                                <textarea id="termDescription" style="width: calc(100% - 22px); padding: 8px; border: 1px solid #ccc; border-radius: 4px;" rows="4" required></textarea>
+                            </div>
+                            <div style="margin-bottom: 10px;">
+                                <label for="termDiscipline" style="display: block; margin-bottom: 5px;">Дисциплина:</label>
+                                <select id="termDiscipline" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                                    <!-- Опции будут загружены с бэкенда -->
+                                    <option value="">Выберите дисциплину</option>
+                                </select>
+                            </div>
+                            <div style="margin-bottom: 10px;">
+                                <label for="termCourse" style="display: block; margin-bottom: 5px;">Курс:</label>
+                                <select id="termCourse" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                                     <!-- Опции будут загружены с бэкенда -->
+                                    <option value="">Выберите курс</option>
+                                </select>
+                            </div>
+                            <div style="margin-bottom: 10px;">
+                                <label for="termSpecialty" style="display: block; margin-bottom: 5px;">Специальность:</label>
+                                <select id="termSpecialty" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                                     <!-- Опции будут загружены с бэкенда -->
+                                    <option value="">Выберите специальность</option>
+                                </select>
+                            </div>
+                            <button type="submit" style="padding: 8px 16px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer;">Сохранить термин</button>
+                        </form>
+                    `;
+                    // Здесь можно вызвать функцию для загрузки опций для select
+                    fetchDisciplineCourseSpecialtyOptions();
+
+                    // Добавляем слушатель события submit для формы
+                    const addTermForm = document.getElementById('addTermForm');
+                    addTermForm.addEventListener('submit', async (event) => {
+                        event.preventDefault(); // Предотвращаем стандартную отправку формы
+
+                        console.log('Нажата кнопка "Сохранить термин". Отправка данных...');
+
+                        const termName = document.getElementById('termName').value;
+                        const termDescription = document.getElementById('termDescription').value;
+                        const termDisciplineId = document.getElementById('termDiscipline').value;
+                        const termCourseId = document.getElementById('termCourse').value;
+                        const termSpecialtyId = document.getElementById('termSpecialty').value;
+
+                        // Собираем данные для отправки. Используем null для полей, которые не выбраны (пустая строка value)
+                        const termData = {
+                            name: termName,
+                            definition: termDescription,
+                            discipline_id: termDisciplineId || null, // Отправляем null, если не выбрано
+                            course_id: termCourseId || null,       // Отправляем null, если не выбрано
+                            specialty_id: termSpecialtyId || null,     // Отправляем null, если не выбрано
+                        };
+                        
+                        console.log('Отправляемые данные:', termData);
+
+                        try {
+                            const response = await fetchWithAuth(`${API_BASE}/terms/`, {
+                                method: 'POST',
+                                body: JSON.stringify(termData)
+                            });
+
+                            const result = await response.json();
+
+                            console.log('Ответ от /api/terms/ (POST):', response.status, result);
+
+                            if (response.ok) {
+                                alert('Термин успешно добавлен!');
+                                // Очищаем форму или скрываем область
+                                termManagementArea.style.display = 'none';
+                                // Возможно, стоит обновить список терминов в другом месте, если он будет отображаться
+                            } else {
+                                // Обрабатываем ошибки валидации или другие ошибки с бэкенда
+                                const errorMessage = result.detail || (result.name ? `Ошибка: ${result.name}` : response.statusText);
+                                alert(`Ошибка при добавлении термина: ${errorMessage}`);
+                                console.error('Ошибка при добавлении термина:', result);
+                            }
+                        } catch (error) {
+                            console.error('Ошибка при запросе добавления термина:', error);
+                            alert('Произошла ошибка при добавлении термина.');
+                        }
+                    });
+
+                });
+
+                editTermsButton.addEventListener('click', async () => {
+                    console.log('Нажата кнопка "Редактировать термины"');
+                    termManagementArea.style.display = 'block';
+                    termManagementArea.innerHTML = '<h3>Редактировать термины</h3><p>Загрузка списка терминов...</p>';
+
+                    try {
+                        const response = await fetchWithAuth(`${API_BASE}/terms/`);
+
+                        if (!response.ok) {
+                            throw new Error('Ошибка загрузки списка терминов');
+                        }
+
+                        const terms = await response.json();
+                        console.log('Получен список терминов для редактирования:', terms);
+
+                        if (terms && terms.length > 0) {
+                            let termsListHtml = '<h3>Выберите термин для редактирования:</h3><ul>';
+                            terms.forEach(term => {
+                                // Добавляем data-атрибуты для хранения ID и, возможно, других данных
+                                termsListHtml += `<li class="term-item" data-term-id="${term.id}" data-term-name="${term.name}">${term.name}</li>`;
+                            });
+                            termsListHtml += '</ul>';
+                            termManagementArea.innerHTML = termsListHtml;
+
+                            // Добавляем слушатели клика к элементам списка
+                            termManagementArea.querySelectorAll('.term-item').forEach(item => {
+                                item.addEventListener('click', () => {
+                                    const termId = item.dataset.termId;
+                                    const termName = item.dataset.termName;
+                                    console.log(`Выбран термин для редактирования: ${termName} (ID: ${termId})`);
+                                    // Здесь будет вызвана функция для загрузки данных термина и отображения формы
+                                    editTerm(termId); // <-- Вызываем новую функцию
+                                });
+                            });
+
+                        } else {
+                            termManagementArea.innerHTML = '<h3>Редактировать термины</h3><p>Термины не найдены.</p>';
+                        }
+
+                    } catch (error) {
+                        console.error('Ошибка при загрузке списка терминов для редактирования:', error);
+                        termManagementArea.innerHTML = `<h3>Редактировать термины</h3><p>Ошибка загрузки терминов: ${error.message}</p>`;
+                    }
+                });
+
+                manageConnectionsButton.addEventListener('click', async () => { // Добавляем async
+                    console.log('Нажата кнопка "Управление связями"');
+                    termManagementArea.style.display = 'block';
+                    // Вставляем форму для добавления связей
+                    termManagementArea.innerHTML = `
+                        <h3>Добавить новую связь между терминами</h3>
+                        <form id="addLinkForm">
+                            <div style="margin-bottom: 10px;">
+                                <label for="sourceTermInput" style="display: block; margin-bottom: 5px;">Исходный термин (ID или Название):</label>
+                                <input type="text" id="sourceTermInput" style="width: calc(100% - 22px); padding: 8px; border: 1px solid #ccc; border-radius: 4px;" required>
+                            </div>
+                            <div style="margin-bottom: 10px;">
+                                <label for="targetTermInput" style="display: block; margin-bottom: 5px;">Целевой термин (ID или Название):</label>
+                                <input type="text" id="targetTermInput" style="width: calc(100% - 22px); padding: 8px; border: 1px solid #ccc; border-radius: 4px;" required>
+                            </div>
+                            <div style="margin-bottom: 10px;">
+                                <label for="linkTypeSelect" style="display: block; margin-bottom: 5px;">Тип связи:</label>
+                                <select id="linkTypeSelect" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;" required>
+                                    <option value="">Выберите тип связи</option>
+                                    <option value="related">Связан с</option>
+                                    <option value="example">Пример</option>
+                                    <option value="synonym">Синоним</option>
+                                    <!-- Добавьте другие типы связей, если они есть в модели -->
+                                </select>
+                            </div>
+                            <button type="submit" style="padding: 8px 16px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer;">Создать связь</button>
+                            <button type="button" id="cancelAddLinkButton" style="padding: 8px 16px; background-color: #ccc; color: black; border: none; border-radius: 4px; cursor: pointer; margin-left: 10px;">Отмена</button>
+                        </form>
+                    `;
+
+                    // Добавляем слушатель события submit для формы добавления связи
+                    const addLinkForm = document.getElementById('addLinkForm');
+                    addLinkForm.addEventListener('submit', async (event) => {
+                        event.preventDefault(); // Предотвращаем стандартную отправку формы
+
+                        console.log('Нажата кнопка "Создать связь". Отправка данных...');
+
+                        const sourceTermInput = document.getElementById('sourceTermInput').value;
+                        const targetTermInput = document.getElementById('targetTermInput').value;
+                        const linkType = document.getElementById('linkTypeSelect').value;
+
+                        // Пока предполагаем, что пользователь вводит ID. Нужно будет добавить логику поиска по названию.
+                        const sourceTermId = parseInt(sourceTermInput, 10); // Пытаемся преобразовать в число (ID)
+                        const targetTermId = parseInt(targetTermInput, 10); // Пытаемся преобразовать в число (ID)
+
+                        // Проверяем, что введены числа (ID)
+                        if (isNaN(sourceTermId) || isNaN(targetTermId)) {
+                            alert('Пожалуйста, введите числовые ID терминов.');
+                            console.error('Неверный ввод ID терминов.');
+                            return;
+                        }
+
+                        const linkData = {
+                            source_id: sourceTermId,
+                            target_id: targetTermId,
+                            link_type: linkType
+                        };
+
+                        console.log('Отправляемые данные связи:', linkData);
+
+                        try {
+                            const response = await fetchWithAuth(`${API_BASE}/links/`, {
+                                method: 'POST',
+                                body: JSON.stringify(linkData)
+                            });
+
+                            const result = await response.json();
+
+                            console.log('Ответ от /api/links/ (POST):', response.status, result);
+
+                            if (response.ok) {
+                                alert('Связь успешно добавлена!');
+                                // Очищаем форму или скрываем область
+                                termManagementArea.style.display = 'none';
+                            } else {
+                                const errorMessage = result.detail || response.statusText;
+                                alert(`Ошибка при добавлении связи: ${errorMessage}`);
+                                console.error('Ошибка при добавлении связи:', result);
+                            }
+                        } catch (error) {
+                            console.error('Ошибка при запросе добавления связи:', error);
+                            alert('Произошла ошибка при добавлении связи.');
+                        }
+                    });
+
+                     // Добавляем слушатель для кнопки отмены
+                     document.getElementById('cancelAddLinkButton').addEventListener('click', () => {
+                         console.log('Нажата кнопка "Отмена" при добавлении связи.');
+                         termManagementArea.style.display = 'none'; // Просто скрываем область
+                     });
+
+                });
+
+            } else {
+                termManagementArea.innerHTML = '<h3>Редактировать термины</h3><p>Термины не найдены.</p>';
+            }
+        });
+    </script>
+</body>
+</html> 
