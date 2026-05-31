@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Modal, Spin, message } from 'antd';
 import { Network } from 'vis-network/standalone/esm/vis-network';
+import { apiUrl } from '../../utils/api';
 
 const TermGraph = ({ visible, onClose, termId }) => {
     const containerRef = useRef(null);
@@ -19,7 +20,7 @@ const TermGraph = ({ visible, onClose, termId }) => {
         if (!containerRef.current) return;
         containerRef.current.innerHTML = '';
         try {
-            const response = await fetch(`http://127.0.0.1:8000/api/terms/${termId}/connections/`, {
+            const response = await fetch(apiUrl(`terms/${termId}/connections/`), {
                 headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
             });
             if (!response.ok) throw new Error('Ошибка при получении связей');

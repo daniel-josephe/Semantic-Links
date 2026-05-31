@@ -4,6 +4,7 @@ import { DeleteOutlined, SearchOutlined } from '@ant-design/icons';
 import { debounce } from 'lodash';
 import moment from 'moment';
 import { useNavigate } from 'react-router-dom';
+import { apiUrl } from '../../utils/api';
 
 const { Option } = Select;
 const { RangePicker } = DatePicker;
@@ -24,7 +25,7 @@ const SavedTerms = () => {
   const fetchSavedTerms = async (searchQuery = '', disciplineId = null, courseId = null, statusFilter = null, savedAfter = null, savedBefore = null) => {
     try {
       setLoading(true);
-      let url = 'http://127.0.0.1:8000/api/saved-terms/?';
+      let url = apiUrl('saved-terms/?');
       const params = new URLSearchParams();
       if (searchQuery) {
         params.append('search', searchQuery);
@@ -69,7 +70,7 @@ const SavedTerms = () => {
 
   useEffect(() => {
     fetchSavedTerms();
-    fetch('http://127.0.0.1:8000/api/disciplines/', {
+    fetch(apiUrl('disciplines/'), {
       headers: {
         'Authorization': `Bearer ${localStorage.getItem('token')}`
       }
@@ -77,7 +78,7 @@ const SavedTerms = () => {
       if (Array.isArray(data)) setDisciplines(data);
     });
 
-    fetch('http://127.0.0.1:8000/api/courses/', {
+    fetch(apiUrl('courses/'), {
       headers: {
         'Authorization': `Bearer ${localStorage.getItem('token')}`
       }
@@ -118,7 +119,7 @@ const SavedTerms = () => {
 
   const handleDelete = async (termId) => {
     try {
-      const response = await fetch(`http://127.0.0.1:8000/api/saved-terms/${termId}/`, {
+      const response = await fetch(apiUrl(`saved-terms/${termId}/`), {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
@@ -140,7 +141,7 @@ const SavedTerms = () => {
   const handleMarkAsStudied = async (termId) => {
     try {
       console.log('Marking term as studied:', termId);
-      const response = await fetch(`http://127.0.0.1:8000/api/terms/${termId}/mark_viewed/`, {
+      const response = await fetch(apiUrl(`terms/${termId}/mark_viewed/`), {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`,

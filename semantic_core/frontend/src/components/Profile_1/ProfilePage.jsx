@@ -3,6 +3,7 @@ import { Card, Form, Input, Button, Select, Upload, Avatar, message, Spin, Row, 
 import { UserOutlined, UploadOutlined, EditOutlined, HistoryOutlined, BookOutlined } from '@ant-design/icons';
 import StudentProfile from './StudentProfile';
 import TeacherProfile from './TeacherProfile';
+import { apiUrl } from '../../utils/api';
 
 const { Option } = Select;
 
@@ -28,7 +29,7 @@ const ProfilePage = () => {
   const fetchProfile = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/users/me/', {
+      const response = await fetch(apiUrl('users/me/'), {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       });
       if (!response.ok) throw new Error('Ошибка загрузки профиля');
@@ -51,7 +52,7 @@ const ProfilePage = () => {
 
   const fetchSpecialties = async () => {
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/specialties/', {
+      const response = await fetch(apiUrl('specialties/'), {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       });
       if (response.ok) {
@@ -63,7 +64,7 @@ const ProfilePage = () => {
 
   const fetchCourses = async () => {
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/courses/', {
+      const response = await fetch(apiUrl('courses/'), {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       });
       if (response.ok) {
@@ -116,7 +117,7 @@ const ProfilePage = () => {
       }
 
       // Send a single PATCH request with FormData
-      const response = await fetch('http://127.0.0.1:8000/api/users/me/', {
+      const response = await fetch(apiUrl('users/me/'), {
         method: 'PATCH',
         headers: { 
           'Authorization': `Bearer ${localStorage.getItem('token')}`,

@@ -2,13 +2,14 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Card, Input, Button, List, Typography, message, Spin, Space, Select, Tooltip, Collapse, Tag } from 'antd';
 import { SendOutlined, SaveOutlined, UserOutlined, RobotOutlined, BookOutlined, CheckOutlined, LinkOutlined, BranchesOutlined, SearchOutlined } from '@ant-design/icons';
 import TermGraph from './TermGraph';
+import { apiUrl } from '../../utils/api';
 
 const BOTHUB_API_URL = 'https://bothub.chat/api/v2/openai/v1/chat/completions';
 const BOTHUB_API_KEY = 'REMOVED_SECRET';
-const API_PROCESS_SENTENCE = 'http://127.0.0.1:8000/api/process-sentence/';
-const API_TERM_RELATIONS = 'http://127.0.0.1:8000/api/terms/';
-const API_BOTHUB_PARSE_TERMS = 'http://127.0.0.1:8000/api/bothub/parse_terms/';
-const API_BOTHUB_PARSE_COMMAND = 'http://127.0.0.1:8000/api/terms/bothub/parse_command/';
+const API_PROCESS_SENTENCE = apiUrl('process-sentence/');
+const API_TERM_RELATIONS = apiUrl('terms/');
+const API_BOTHUB_PARSE_TERMS = apiUrl('bothub/parse_terms/');
+const API_BOTHUB_PARSE_COMMAND = apiUrl('terms/bothub/parse_command/');
 
 const { Title, Text, Paragraph } = Typography;
 const { Option } = Select;
@@ -121,17 +122,17 @@ const Recommendations = () => {
   // Загружаем справочники дисциплин, курсов и специальностей при инициализации
   useEffect(() => {
     if (userRole === 'teacher') {
-      fetch('http://127.0.0.1:8000/api/disciplines/', {
+      fetch(apiUrl('disciplines/'), {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       })
         .then(res => res.json())
         .then(data => { if (Array.isArray(data)) setDisciplines(data); });
-      fetch('http://127.0.0.1:8000/api/courses/', {
+      fetch(apiUrl('courses/'), {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       })
         .then(res => res.json())
         .then(data => { if (Array.isArray(data)) setCourses(data); });
-      fetch('http://127.0.0.1:8000/api/specialties/', {
+      fetch(apiUrl('specialties/'), {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       })
         .then(res => res.json())
@@ -249,7 +250,7 @@ const Recommendations = () => {
 
   const handleSave = async (termId) => {
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/saved-terms/', {
+      const response = await fetch(apiUrl('saved-terms/'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -672,7 +673,7 @@ const Recommendations = () => {
         return;
       }
       try {
-        const response = await fetch('http://127.0.0.1:8000/api/terms/', {
+        const response = await fetch(apiUrl('terms/'), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -719,7 +720,7 @@ const Recommendations = () => {
       let term = null;
       try {
         // Получаем все термины преподавателя
-        const res = await fetch('http://127.0.0.1:8000/api/terms/', {
+        const res = await fetch(apiUrl('terms/'), {
           headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
         });
         const allTerms = await res.json();
@@ -732,7 +733,7 @@ const Recommendations = () => {
           return;
         }
         // Удаляем термин
-        const delRes = await fetch(`http://127.0.0.1:8000/api/terms/${term.id}/`, {
+        const delRes = await fetch(apiUrl(`terms/${term.id}/`), {
           method: 'DELETE',
           headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
         });
@@ -759,7 +760,7 @@ const Recommendations = () => {
       let term = null;
       try {
         // Получаем все термины преподавателя
-        const res = await fetch('http://127.0.0.1:8000/api/terms/', {
+        const res = await fetch(apiUrl('terms/'), {
           headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
         });
         const allTerms = await res.json();
@@ -771,7 +772,7 @@ const Recommendations = () => {
           return;
         }
         // PATCH-запрос на изменение определения с обязательными полями
-        const patchRes = await fetch(`http://127.0.0.1:8000/api/terms/${term.id}/`, {
+        const patchRes = await fetch(apiUrl(`terms/${term.id}/`), {
           method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',
@@ -841,7 +842,7 @@ const Recommendations = () => {
       const linkType = linkTypeMap[linkTypeRaw] || linkTypeRaw;
       try {
         // Получаем все термины
-        const res = await fetch('http://127.0.0.1:8000/api/terms/', {
+        const res = await fetch(apiUrl('terms/'), {
           headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
         });
         const allTerms = await res.json();
@@ -853,7 +854,7 @@ const Recommendations = () => {
           return;
         }
         // POST-запрос на создание связи
-        const linkRes = await fetch('http://127.0.0.1:8000/api/links/', {
+        const linkRes = await fetch(apiUrl('links/'), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Form, Input, Button, Card, Typography, Select, message } from 'antd';
 import { UserOutlined, LockOutlined, MailOutlined, IdcardOutlined } from '@ant-design/icons';
+import { apiUrl } from '../../utils/api';
 
 const { Title } = Typography;
 const { Option } = Select;
@@ -17,7 +18,7 @@ const Register = ({ onSuccess }) => {
     }
     setLoading(true);
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/register/', {
+      const response = await fetch(apiUrl('register/'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

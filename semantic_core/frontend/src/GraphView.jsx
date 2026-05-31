@@ -7,8 +7,8 @@ import "vis-network/styles/vis-network.css";
 import { EyeOutlined } from "@ant-design/icons"; // добавить импорт
 import html2canvas from "html2canvas";
 import { useLocation } from 'react-router-dom';
+import { API_BASE } from './utils/api';
 const { Title, Paragraph } = Typography;
-const API_BASE = "http://127.0.0.1:8000/api";
 const { Option } = Select;
 
 const style = document.createElement('style');

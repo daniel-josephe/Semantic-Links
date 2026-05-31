@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Table, Button, Modal, Form, Input, Select, message, Space, Popconfirm, Tag } from 'antd';
 import { PlusOutlined, EditOutlined, DeleteOutlined, LinkOutlined } from '@ant-design/icons';
+import { apiUrl } from '../../utils/api';
 
 const { Option } = Select;
 
@@ -62,7 +63,7 @@ const TermManagement = () => {
     const fetchTerms = async () => {
         try {
             setLoading(true);
-            const response = await fetch('http://127.0.0.1:8000/api/terms/', {
+            const response = await fetch(apiUrl('terms/'), {
                 headers: {
                     'Authorization': `Bearer ${localStorage.getItem('token')}`
                 }
@@ -86,13 +87,13 @@ const TermManagement = () => {
     const fetchCategories = async () => {
         try {
             const [disciplinesRes, coursesRes, specialtiesRes] = await Promise.all([
-                fetch('http://127.0.0.1:8000/api/disciplines/', {
+                fetch(apiUrl('disciplines/'), {
                     headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
                 }),
-                fetch('http://127.0.0.1:8000/api/courses/', {
+                fetch(apiUrl('courses/'), {
                     headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
                 }),
-                fetch('http://127.0.0.1:8000/api/specialties/', {
+                fetch(apiUrl('specialties/'), {
                     headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
                 })
             ]);
@@ -114,7 +115,7 @@ const TermManagement = () => {
 
     const fetchAllTerms = async () => {
         try {
-            const response = await fetch('http://127.0.0.1:8000/api/terms/?page_size=1000', { // Fetch all terms for links
+            const response = await fetch(apiUrl('terms/?page_size=1000'), { // Fetch all terms for links
                 headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
             });
             if (response.ok) {
@@ -127,7 +128,7 @@ const TermManagement = () => {
 
     const fetchCourses = async () => {
         try {
-            const response = await fetch('http://127.0.0.1:8000/api/courses/', {
+            const response = await fetch(apiUrl('courses/'), {
                 headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
             });
             if (response.ok) {
@@ -162,7 +163,7 @@ const TermManagement = () => {
 
     const handleDelete = async (id) => {
         try {
-            const response = await fetch(`http://127.0.0.1:8000/api/terms/${id}/`, {
+            const response = await fetch(apiUrl(`terms/${id}/`), {
                 method: 'DELETE',
                 headers: {
                     'Authorization': `Bearer ${localStorage.getItem('token')}`
@@ -186,8 +187,8 @@ const TermManagement = () => {
             const values = await form.validateFields();
             const method = editingTerm ? 'PUT' : 'POST';
             const url = editingTerm
-                ? `http://127.0.0.1:8000/api/terms/${editingTerm.id}/`
-                : 'http://127.0.0.1:8000/api/terms/';
+                ? apiUrl(`terms/${editingTerm.id}/`)
+                : apiUrl('terms/');
 
             const payload = {
                 name: values.name,
@@ -236,7 +237,7 @@ const TermManagement = () => {
         setLinksLoading(true);
         try {
             // Получаем все связи
-            const response = await fetch('http://127.0.0.1:8000/api/links/', {
+            const response = await fetch(apiUrl('links/'), {
                 headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
             });
             if (response.ok) {
@@ -259,7 +260,7 @@ const TermManagement = () => {
     const handleAddLink = async () => {
         if (!selectedTerm || !linkTarget) return;
         try {
-            const response = await fetch('http://127.0.0.1:8000/api/links/', {
+            const response = await fetch(apiUrl('links/'), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -300,7 +301,7 @@ const TermManagement = () => {
 
     const handleDeleteLink = async (linkId) => {
         try {
-            const response = await fetch(`http://127.0.0.1:8000/api/links/${linkId}/`, {
+            const response = await fetch(apiUrl(`links/${linkId}/`), {
                 method: 'DELETE',
                 headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
             });

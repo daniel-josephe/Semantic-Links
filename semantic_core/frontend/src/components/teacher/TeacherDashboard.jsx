@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Layout, Menu, Card, Col, Row, Statistic, message } from 'antd';
 import { BookOutlined, LinkOutlined, DashboardOutlined, HistoryOutlined } from '@ant-design/icons';
 import TermManagement from './TermManagement';
+import { apiUrl } from '../../utils/api';
 
 const { Header, Content, Sider } = Layout;
 
@@ -22,7 +23,7 @@ const TeacherDashboard = () => {
     // Получаем роль пользователя при загрузке компонента
     const fetchUserRole = async () => {
       try {
-        const response = await fetch('http://127.0.0.1:8000/api/user/', {
+        const response = await fetch(apiUrl('user/'), {
           headers: {
             'Authorization': `Bearer ${localStorage.getItem('token')}`
           }
@@ -48,10 +49,10 @@ const TeacherDashboard = () => {
       try {
         // TODO: Replace with your actual API endpoints and adjust data parsing
         const [termsStatsRes, historyRes] = await Promise.all([
-          fetch('http://127.0.0.1:8000/api/teacher/stats/', { // TODO: Replace with actual endpoint for teacher stats
+          fetch(apiUrl('teacher/stats/'), { // TODO: Replace with actual endpoint for teacher stats
             headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
           }),
-          fetch('http://127.0.0.1:8000/api/teacher/history/', { // TODO: Replace with actual endpoint for teacher history
+          fetch(apiUrl('teacher/history/'), { // TODO: Replace with actual endpoint for teacher history
             headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
           }),
         ]);
