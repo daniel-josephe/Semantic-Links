@@ -15,13 +15,7 @@ class BotHubTests(SimpleTestCase):
         response = Mock()
         response.raise_for_status.return_value = None
         response.json.return_value = {
-            "choices": [
-                {
-                    "message": {
-                        "content": "Алгоритм, Структура данных"
-                    }
-                }
-            ]
+            "choices": [{"message": {"content": "Алгоритм, Структура данных"}}]
         }
         mock_post.return_value = response
 
@@ -32,15 +26,7 @@ class BotHubTests(SimpleTestCase):
 
     @patch("core.bothub.requests.post")
     def test_process_query_returns_provider_payload(self, mock_post):
-        payload = {
-            "choices": [
-                {
-                    "message": {
-                        "content": "Краткий ответ"
-                    }
-                }
-            ]
-        }
+        payload = {"choices": [{"message": {"content": "Краткий ответ"}}]}
         response = Mock()
         response.raise_for_status.return_value = None
         response.json.return_value = payload
@@ -50,3 +36,14 @@ class BotHubTests(SimpleTestCase):
 
         self.assertEqual(result, payload)
         mock_post.assert_called_once()
+
+
+@override_settings(BOTHUB_API_KEY="", BOTHUB_API_URL="")
+class BotHubFallbackTests(SimpleTestCase):
+    def test_ai_methods_do_not_call_provider_without_credentials(self):
+        bot = BotHub()
+
+        with patch("core.bothub.requests.post") as mock_post:
+            self.assertEqual(bot.process_query("test"), [])
+            self.assertEqual(bot.get_completion("test"), [])
+            mock_post.assert_not_called()
