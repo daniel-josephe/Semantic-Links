@@ -8,7 +8,6 @@ const API_BOTHUB_CHAT = apiUrl('bothub/chat/');
 const API_PROCESS_SENTENCE = apiUrl('process-sentence/');
 const API_TERM_RELATIONS = apiUrl('terms/');
 const API_BOTHUB_PARSE_TERMS = apiUrl('bothub/parse_terms/');
-const API_BOTHUB_PARSE_COMMAND = apiUrl('terms/bothub/parse_command/');
 
 const { Title, Text, Paragraph } = Typography;
 const { Option } = Select;
@@ -599,33 +598,6 @@ const Recommendations = () => {
     setLoading(true);
     setMessages(prev => [...prev, { role: 'user', content: command }]);
     setInput('');
-
-    // Сначала пробуем распознать команду через bothub
-    try {
-      const bothubResponse = await fetch(API_BOTHUB_PARSE_COMMAND, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        },
-        body: JSON.stringify({ text: command })
-      });
-
-      if (bothubResponse.ok) {
-        const bothubData = await bothubResponse.json();
-        if (bothubData.command) {
-          // Если bothub распознал команду, используем её
-          command = bothubData.command;
-          // Добавляем сообщение о распознанной команде
-          setMessages(prev => [...prev, {
-            role: 'assistant',
-            content: `Распознана команда: ${command}`
-          }]);
-        }
-      }
-    } catch (error) {
-      console.error('Ошибка при распознавании команды:', error);
-    }
 
     // Парсинг команды создания термина
     const createRegex = /^Создай термин: (.+?); (.+?); (.+?); (.+?); (.+)$/i;
