@@ -3,6 +3,18 @@ import { Card, Input, Button, List, Typography, message, Spin, Space, Select, To
 import { SendOutlined, SaveOutlined, UserOutlined, RobotOutlined, BookOutlined, CheckOutlined, LinkOutlined, BranchesOutlined, SearchOutlined } from '@ant-design/icons';
 import TermGraph from './TermGraph';
 import { apiUrl } from '../../utils/api';
+import { getStoredUserId } from '../../utils/auth';
+import {
+  findBestMatch,
+  getBothubLinkTypeLabel,
+  getTermsPrompt,
+} from './recommendations/recommendationsUtils';
+import {
+  clearRecommendationMessages,
+  createDefaultMessages,
+  loadRecommendationMessages,
+  saveRecommendationMessages,
+} from './recommendations/messageStorage';
 
 const API_BOTHUB_CHAT = apiUrl('bothub/chat/');
 const API_PROCESS_SENTENCE = apiUrl('process-sentence/');
@@ -13,53 +25,11 @@ const { Title, Text, Paragraph } = Typography;
 const { Option } = Select;
 const { Panel } = Collapse;
 
-// Функция для получения ID пользователя из токена
-const getUserId = () => {
-  const token = localStorage.getItem('token');
-  console.log('Token from localStorage:', token);
-  if (!token) return null;
-  
-  try {
-    // JWT токен состоит из трех частей, разделенных точками
-    const base64Url = token.split('.')[1];
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-    const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
-      return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-    }).join(''));
-
-    const payload = JSON.parse(jsonPayload);
-    console.log('Decoded token payload:', payload);
-    return payload.user_id || null;
-  } catch (e) {
-    console.error('Error parsing token:', e);
-    return null;
-  }
-};
-
-// Функция для инициализации истории сообщений из localStorage по userId
-const initialMessages = () => {
-  const userId = getUserId();
-  if (userId) {
-    const key = `recommendations_messages_${userId}`;
-    const saved = localStorage.getItem(key);
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch {
-        return [{ role: 'assistant', content: 'Здравствуйте! Я помогу вам с поиском определений для терминов. Напишите интересующий вас термин.' }];
-      }
-    }
-  }
-  return [{ role: 'assistant', content: 'Здравствуйте! Я помогу вам с поиском определений для терминов. Напишите интересующий вас термин.' }];
-};
-
 const Recommendations = () => {
-  const [userId, setUserId] = useState(() => {
-    const id = getUserId();
-    console.log('Initial userId:', id);
-    return id;
-  });
-  const [messages, setMessages] = useState(initialMessages);
+  const [userId, setUserId] = useState(getStoredUserId);
+  const [messages, setMessages] = useState(
+    () => loadRecommendationMessages(getStoredUserId())
+  );
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [foundTerms, setFoundTerms] = useState([]);
@@ -79,11 +49,9 @@ const Recommendations = () => {
   useEffect(() => {
     const handleStorageChange = (e) => {
       if (e.key === 'token') {
-        const newUserId = getUserId();
-        console.log('Token changed, new userId:', newUserId);
+        const newUserId = getStoredUserId();
         setUserId(newUserId);
-        // При смене пользователя — подгружаем его историю
-        setMessages(initialMessages());
+        setMessages(loadRecommendationMessages(newUserId));
       }
     };
     window.addEventListener('storage', handleStorageChange);
@@ -93,28 +61,12 @@ const Recommendations = () => {
   // Инициализация userRole при загрузке компонента
   useEffect(() => {
     const role = localStorage.getItem('userRole');
-    console.log('Initial userRole from localStorage:', role); // Debug log
     setUserRole(role);
   }, [userId]); // Зависимость от userId, чтобы обновить роль при смене пользователя
 
-  // Сохраняем историю сообщений в localStorage при изменении messages
+  // Сохраняем историю сообщений отдельно для каждого пользователя.
   useEffect(() => {
-    if (userId) {
-      const key = `recommendations_messages_${userId}`;
-      console.log('Saving history for userId:', userId);
-      console.log('Messages to save:', JSON.stringify(messages, null, 2));
-      try {
-        localStorage.setItem(key, JSON.stringify(messages));
-        // Проверяем, что данные действительно сохранились
-        const saved = localStorage.getItem(key);
-        console.log('Verification - saved data:', saved);
-        if (!saved) {
-          console.error('Failed to save messages to localStorage');
-        }
-      } catch (error) {
-        console.error('Error saving to localStorage:', error);
-      }
-    }
+    saveRecommendationMessages(userId, messages);
   }, [messages, userId]);
 
   // Загружаем справочники дисциплин, курсов и специальностей при инициализации
@@ -146,12 +98,6 @@ const Recommendations = () => {
     }, 100);
   };
 
-  const getTermsPrompt = (topic) => {
-    return `Верни список терминов по теме "${topic}". 
-    Формат ответа: только термины, разделенные запятыми, без пояснений.
-    Пример: Термин1, Термин2, Термин3`;
-  };
-
   const fetchTermRelations = async (termId) => {
     try {
       const response = await fetch(`${API_TERM_RELATIONS}${termId}/relations/`, {
@@ -174,7 +120,6 @@ const Recommendations = () => {
     
     // Добавляем сообщение пользователя
     const newMessages = [...messages, { role: 'user', content: question }];
-    console.log('Adding user message:', question);
     setMessages(newMessages);
     setInput('');
     setLoading(true);
@@ -198,7 +143,6 @@ const Recommendations = () => {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Ошибка AI-сервиса');
       const aiText = data.choices?.[0]?.message?.content || '';
-      console.log('Adding AI response:', aiText);
       setMessages(prev => [...prev, { role: 'assistant', content: aiText }]);
 
       if (mode === 'terms') {
@@ -346,11 +290,8 @@ const Recommendations = () => {
   };
 
   const handleClearHistory = () => {
-    setMessages([{ role: 'assistant', content: 'Здравствуйте! Я помогу вам с поиском определений для терминов. Напишите интересующий вас термин.' }]);
-    if (userId) {
-      const key = `recommendations_messages_${userId}`;
-      localStorage.removeItem(key);
-    }
+    clearRecommendationMessages(userId);
+    setMessages(createDefaultMessages());
   };
 
   const renderTermCard = (term) => {
@@ -495,20 +436,6 @@ const Recommendations = () => {
   const shouldShowTermsBlock = foundTerms.length > 0 || hasAnyRelations;
 
   // Новый рендер для режима bothub
-  const getBothubLinkTypeLabel = (type) => {
-    switch(type) {
-      case 'related': return 'Связанные термины';
-      case 'synonym': return 'Синонимы';
-      case 'antonym': return 'Антонимы';
-      case 'example': return 'Примеры';
-      case 'part_of': return 'Часть';
-      case 'uses': return 'Использует';
-      case 'cause': return 'Причина';
-      case 'effect': return 'Следствие';
-      default: return type;
-    }
-  };
-
   const renderBothubTermCard = (term) => (
     <Card
       size="small"
@@ -554,42 +481,6 @@ const Recommendations = () => {
       )}
     </Card>
   );
-
-  // --- Функция для поиска по частичному совпадению и с опечатками ---
-  function findBestMatch(input, options) {
-    if (!input || !options || options.length === 0) return null;
-    const norm = s => s.trim().toLowerCase();
-    const inputNorm = norm(input);
-    // 1. Точное совпадение
-    let found = options.find(opt => norm(opt.name) === inputNorm);
-    if (found) return found;
-    // 2. Вхождение подстроки
-    found = options.find(opt => norm(opt.name).includes(inputNorm));
-    if (found) return found;
-    // 3. Левенштейн <= 2
-    function levenshtein(a, b) {
-      const m = a.length, n = b.length;
-      const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
-      for (let i = 0; i <= m; i++) dp[i][0] = i;
-      for (let j = 0; j <= n; j++) dp[0][j] = j;
-      for (let i = 1; i <= m; i++) {
-        for (let j = 1; j <= n; j++) {
-          if (a[i - 1] === b[j - 1]) dp[i][j] = dp[i - 1][j - 1];
-          else dp[i][j] = 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
-        }
-      }
-      return dp[m][n];
-    }
-    let minDist = 3, best = null;
-    for (const opt of options) {
-      const dist = levenshtein(inputNorm, norm(opt.name));
-      if (dist < minDist) {
-        minDist = dist;
-        best = opt;
-      }
-    }
-    return best;
-  }
 
   // --- В handleEditorCommand ---
   const handleEditorCommand = async () => {
