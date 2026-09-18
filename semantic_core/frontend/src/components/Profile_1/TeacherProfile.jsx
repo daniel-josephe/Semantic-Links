@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Form, Input, Button, Select, Card, Descriptions } from 'antd';
+import { Form, Input, Button, Select, Card } from 'antd';
 const { Option } = Select;
 
 const TeacherProfile = ({ form, saving, onSave, onCancel, specialties, profile }) => {
@@ -27,7 +27,7 @@ const TeacherProfile = ({ form, saving, onSave, onCancel, specialties, profile }
         </Form.Item>
       </Form>
       {profile && (
-        <Card style={{ marginTop: 20, boxShadow: '0 2px 8px rgba(0,0,0,0.1)', borderRadius: 8 }}>
+        <Card style={{ marginTop: 20, boxShadow: '0 2' }}>
           <h3 style={{ fontSize: 18, fontWeight: 600, marginBottom: 15 }}>История активности</h3>
           <p>Последнее добавление: {profile.last_added_term ? profile.last_added_term.name : 'Нет данных'}</p>
         </Card>
@@ -36,4 +36,4 @@ const TeacherProfile = ({ form, saving, onSave, onCancel, specialties, profile }
   );
 };
 
-export default TeacherProfile; 
+export default TeacherProfile;
