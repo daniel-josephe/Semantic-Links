@@ -4,7 +4,7 @@ from .views import (
     DisciplineViewSet, CourseViewSet, SpecialtyViewSet, TermViewSet,
     SemanticLinkViewSet, SavedTermViewSet,
     query_terms, get_recommendations, RegisterView, LoginView, UserDetailView, ProcessSentenceView, process_sentence, # Импортируем правильные классы и функцию process_sentence
-    get_term_connections, bothub_parse_terms, mark_term_as_viewed
+    get_term_connections, bothub_parse_terms, bothub_chat, mark_term_as_viewed
 )
 from django.conf import settings
 from django.conf.urls.static import static
@@ -35,4 +35,5 @@ urlpatterns = [
 
     # Новый маршрут для bothub_parse_terms
     path('bothub/parse_terms/', bothub_parse_terms, name='bothub_parse_terms'),
+    path('bothub/chat/', bothub_chat, name='bothub_chat'),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
