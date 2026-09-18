@@ -1,12 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Route, Routes, Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
-import { Layout, Menu, Button, Tabs, message } from 'antd';
+import { Layout, Menu, Button, message } from 'antd';
 import GraphView from './GraphView';
 import Recommendations from './components/student/Recommendations';
 import SavedTerms from './components/student/SavedTerms';
 import TermManagement from './components/teacher/TermManagement';
-import Login from './components/auth/Login';
-import Register from './components/auth/Register';
 import HomePage from './components/home/HomePage';
 import { HomeOutlined, SearchOutlined, BookOutlined, EditOutlined, LogoutOutlined, ShareAltOutlined, UserOutlined } from '@ant-design/icons';
 import styled from 'styled-components';
@@ -39,7 +37,7 @@ const StyledContent = styled(Content)`
 
 const StyledFooter = styled(Footer)`
   text-align: center;
-  background: #f0f2f5;
+  background: #f0f25;
   padding: 24px 50px;
   color: rgba(0, 0, 0, 0.45);
 `;
@@ -51,50 +49,25 @@ const Logo = styled.div`
   font-weight: bold;
   color: #1890ff;
   padding: 0 24px;
-  
-  a {
-    color: inherit;
-    text-decoration: none;
-    
-    &:hover {
-      color: #40a9ff;
-    }
-  }
+  a { color: inherit; text-decoration: none; &:hover { color: #40a9ff; } }
 `;
 
 const StyledMenu = styled(Menu)`
   flex: 1;
   border-bottom: none;
-  
-  .ant-menu-item {
-    padding: 0 20px;
-    
-    &:hover {
-      color: #1890ff;
-    }
-  }
+  .ant-menu-item { padding: 0 20px; &:hover { color: #1890ff; } }
 `;
 
 const LogoutButton = styled(Button)`
   margin-right: 24px;
-  
-  &:hover {
-    color: #1890ff;
-  }
+  &:hover { color: #1890ff; }
 `;
 
 const ProtectedRoute = ({ children, requiredRole }) => {
     const token = localStorage.getItem('token');
     const userRole = localStorage.getItem('userRole');
-    
-    if (!token) {
-        return <Navigate to="/" replace />;
-    }
-    
-    if (requiredRole && userRole !== requiredRole) {
-        return <Navigate to="/home" replace />;
-    }
-    
+    if (!token) return <Navigate to="/" replace />;
+    if (requiredRole && userRole !== requiredRole) return <Navigate to="/home" replace />;
     return children;
 };
 
@@ -115,96 +88,34 @@ const App = () => {
   return (
     <StyledLayout>
       <StyledHeader>
-        <Logo>
-          <Link to="/">Semantic Links</Link>
-        </Logo>
-        <StyledMenu mode="horizontal" selectedKeys={[location.pathname]}> 
-          <Menu.Item key="/home" icon={<HomeOutlined />}>
-            <Link to="/home">Главная</Link>
-          </Menu.Item>
-          {token ? (
-            <>
-              <Menu.Item key="/graph" icon={<ShareAltOutlined />}>
-                <Link to="/graph">Граф связей</Link>
-              </Menu.Item>
-              <Menu.Item key="/search" icon={<SearchOutlined />}>
-                <Link to="/search">AI-помощник</Link>
-              </Menu.Item>
-              {userRole !== 'teacher' && (
-                <Menu.Item key="/saved" icon={<BookOutlined />}>
-                  <Link to="/saved">Сохранённые термины</Link>
-                </Menu.Item>
-              )}
-              {userRole === 'teacher' && (
-                <Menu.Item key="/terms" icon={<EditOutlined />}>
-                  <Link to="/terms">Управление терминами</Link>
-                </Menu.Item>
-              )}
-              {token && (
-                <Menu.Item key="/profile" icon={<UserOutlined />}>
-                  <Link to="/profile">Личный кабинет</Link>
-                </Menu.Item>
-              )}
-              <Menu.Item key="logout" style={{ float: 'right', marginLeft: 'auto' }}>
-                <LogoutButton type="link" icon={<LogoutOutlined />} onClick={handleLogout}>
-                  Выйти
-                </LogoutButton>
-              </Menu.Item>
-            </>
-          ) : (
-            <Menu.Item key="login" style={{ float: 'right', marginLeft: 'auto' }}>
-              <Button type="primary" icon={<UserOutlined />} onClick={() => navigate('/login')}>
-                Войти
-              </Button>
-            </Menu.Item>
-          )}
+        <Logo><Link to="/">Semantic Links</Link></Logo>
+        <StyledMenu mode="horizontal" selectedKeys={[location.pathname]}>
+          <Menu.Item key="/home" icon={<HomeOutlined />}><Link to="/home">Главная</Link></Menu.Item>
+          {token ? <>
+            <Menu.Item key="/graph" icon={<ShareAltOutlined />}><Link to="/graph">Граф связей</Link></Menu.Item>
+            <Menu.Item key="/search" icon={<SearchOutlined />}><Link to="/search">AI-помощник</Link></Menu.Item>
+            {userRole !== 'teacher' && <Menu.Item key="/saved" icon={<BookOutlined />}><Link to="/saved">Сохранённые термины</Link></Menu.Item>}
+            {userRole === 'teacher' && <Menu.Item key="/terms" icon={<EditOutlined />}><Link to="/terms">Управление терминами</Link></Menu.Item>}
+            <Menu.Item key="/profile" icon={<UserOutlined />}><Link to="/profile">Личный кабинет</Link></Menu.Item>
+            <Menu.Item key="logout" style={{ float: 'right', marginLeft: 'auto' }}><LogoutButton type="link" icon={<LogoutOutlined />} onClick={handleLogout}>Выйти</LogoutButton></Menu.Item>
+          </> : <Menu.Item key="login" style={{ float: 'right', marginLeft: 'auto' }}><Button type="primary" icon={<UserOutlined />} onClick={() => navigate('/login')}>Войти</Button></Menu.Item>}
         </StyledMenu>
       </StyledHeader>
-      
       <StyledContent>
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/home" element={
-            <ProtectedRoute>
-              <HomePage />
-            </ProtectedRoute>
-          } />
-          <Route path="/graph" element={
-            <ProtectedRoute>
-              <GraphView />
-            </ProtectedRoute>
-          } />
-          <Route path="/search" element={
-            <ProtectedRoute>
-              <Recommendations />
-            </ProtectedRoute>
-          } />
-          <Route path="/saved" element={
-            <ProtectedRoute>
-              <SavedTerms />
-            </ProtectedRoute>
-          } />
-          <Route path="/terms" element={
-            <ProtectedRoute requiredRole="teacher">
-              <TermManagement />
-            </ProtectedRoute>
-          } />
-          <Route path="/login" element={
-            token ? <Navigate to="/home" replace /> : <AuthTabs />
-          } />
-          <Route path="/profile" element={
-            <ProtectedRoute>
-              <ProfilePage />
-            </ProtectedRoute>
-          } />
+          <Route path="/home" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
+          <Route path="/graph" element={<ProtectedRoute><GraphView /></ProtectedRoute>} />
+          <Route path="/search" element={<ProtectedRoute><Recommendations /></ProtectedRoute>} />
+          <Route path="/saved" element={<ProtectedRoute><SavedTerms /></ProtectedRoute>} />
+          <Route path="/terms" element={<ProtectedRoute requiredRole="teacher"><TermManagement /></ProtectedRoute>} />
+          <Route path="/login" element={token ? <Navigate to="/home" replace /> : <AuthTabs />} />
+          <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
         </Routes>
       </StyledContent>
-      
-      <StyledFooter>
-        SemanticLinks ©{new Date().getFullYear()} Created for Students
-      </StyledFooter>
+      <StyledFooter>SemanticLinks ©{new Date().getFullYear()} Created for Students</StyledFooter>
     </StyledLayout>
   );
 };
 
-export default App; 
+export default App;
