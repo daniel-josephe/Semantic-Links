@@ -1,0 +1,33 @@
+databases:
+  - name: semanticlinks-db
+    plan: free
+    region: frankfurt
+
+services:
+  - type: web
+    name: semanticlinks-api
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: semantic_core
+    buildCommand: bash build.sh
+    startCommand: gunicorn semantic_core.wsgi:application
+    autoDeployTrigger: checksPass
+    healthCheckPath: /api/terms/
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: semanticlinks-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://grand14.github.io
+      - key: CSRF_TRUSTED_ORIGINS
+        value: https://grand14.github.io
+      - key: BOTHUB_API_KEY
+        sync: false
+      - key: BOTHUB_API_URL
+        value: https://bothub.chat/api/v2/openai/v1/chat/completions
