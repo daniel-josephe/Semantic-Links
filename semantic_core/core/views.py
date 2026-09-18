@@ -320,6 +320,26 @@ def get_recommendations(request):
     recommendations = bothub.get_recommendations(terms)
     return Response(recommendations)
 
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def bothub_chat(request):
+    query = (request.data.get('query') or '').strip()
+    if not query:
+        return Response(
+            {'error': 'Запрос не предоставлен'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    bothub = BotHub()
+    result = bothub.process_query(query)
+    if not result:
+        return Response(
+            {'error': 'AI-сервис временно недоступен'},
+            status=status.HTTP_502_BAD_GATEWAY
+        )
+
+    return Response(result)
+
 # Новая View для обработки предложения с помощью ИИ и логгирования
 class ProcessSentenceView(APIView):
     permission_classes = [IsAuthenticated]  # Теперь требуется аутентификация
