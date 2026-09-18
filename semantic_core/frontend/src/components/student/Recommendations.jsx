@@ -21,7 +21,7 @@ const API_PROCESS_SENTENCE = apiUrl('process-sentence/');
 const API_TERM_RELATIONS = apiUrl('terms/');
 const API_BOTHUB_PARSE_TERMS = apiUrl('bothub/parse_terms/');
 
-const { Title, Text, Paragraph } = Typography;
+const { Title, Text } = Typography;
 const { Option } = Select;
 const { Panel } = Collapse;
 
