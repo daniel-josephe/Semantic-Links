@@ -4,8 +4,7 @@ import { SendOutlined, SaveOutlined, UserOutlined, RobotOutlined, BookOutlined, 
 import TermGraph from './TermGraph';
 import { apiUrl } from '../../utils/api';
 
-const BOTHUB_API_URL = 'https://bothub.chat/api/v2/openai/v1/chat/completions';
-const BOTHUB_API_KEY = 'REMOVED_SECRET';
+const API_BOTHUB_CHAT = apiUrl('bothub/chat/');
 const API_PROCESS_SENTENCE = apiUrl('process-sentence/');
 const API_TERM_RELATIONS = apiUrl('terms/');
 const API_BOTHUB_PARSE_TERMS = apiUrl('bothub/parse_terms/');
@@ -184,32 +183,21 @@ const Recommendations = () => {
     setTermRelations({});
     
     try {
-      const prompt = mode === 'terms' ? getTermsPrompt(question) : question;
+      const prompt = mode === 'terms'
+        ? getTermsPrompt(question)
+        : `Ты — помощник для студентов. Отвечай кратко и по существу.\n\n${question}`;
       
-      const response = await fetch(BOTHUB_API_URL, {
+      const response = await fetch(API_BOTHUB_CHAT, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${BOTHUB_API_KEY}`,
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
         },
-        body: JSON.stringify({
-          model: 'gpt-4',
-          messages: [
-            { 
-              role: 'system', 
-              content: mode === 'terms' 
-                ? 'Ты — помощник для поиска терминов. Возвращай только список терминов, разделённых запятыми, без пояснений.'
-                : 'Ты — помощник для студентов. Отвечай кратко и по существу.'
-            },
-            { role: 'user', content: prompt }
-          ],
-          temperature: 0.7,
-          max_tokens: 150
-        })
+        body: JSON.stringify({ query: prompt })
       });
 
-      if (!response.ok) throw new Error('Ошибка AI-сервиса');
       const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Ошибка AI-сервиса');
       const aiText = data.choices?.[0]?.message?.content || '';
       console.log('Adding AI response:', aiText);
       setMessages(prev => [...prev, { role: 'assistant', content: aiText }]);
