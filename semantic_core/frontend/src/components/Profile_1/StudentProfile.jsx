@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Form, Input, Button, Select, Card, Descriptions } from 'antd';
+import { Form, Input, Button, Select, Card } from 'antd';
 const { Option } = Select;
 
 const StudentProfile = ({ form, saving, onSave, onCancel, specialties, profile }) => {
@@ -36,4 +36,4 @@ const StudentProfile = ({ form, saving, onSave, onCancel, specialties, profile }
   );
 };
 
-export default StudentProfile; 
+export default StudentProfile;
