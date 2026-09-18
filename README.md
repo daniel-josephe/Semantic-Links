@@ -1,237 +1,202 @@
 # SemanticLinks
 
-Система управления семантическими связями между терминами для образовательных учреждений.
+SemanticLinks is a full-stack educational web application for creating, managing and visualizing semantic relationships between terms.
 
-## Описание проекта
+The project combines a React frontend with a Django REST API, JWT authentication, PostgreSQL persistence, role-based student/teacher functionality and optional BotHub-powered AI features.
 
-SemanticLinks - это веб-приложение, которое позволяет создавать, управлять и визуализировать семантические связи между терминами в образовательном контексте. Система поддерживает различные типы пользователей (студенты и преподаватели) и предоставляет интуитивный интерфейс для работы с терминологическими базами знаний.
+## Features
 
-## Основные возможности
+- create, edit and delete terms;
+- connect terms with semantic relationships;
+- visualize relationships as an interactive graph;
+- register and authenticate users;
+- separate student and teacher workflows;
+- save terms and track viewed terms;
+- manage terms as a teacher;
+- use an AI assistant for term parsing and recommendations;
+- manage a user profile.
 
-- **Управление терминами**: Создание, редактирование и удаление терминов с их определениями
-- **Семантические связи**: Установка связей между терминами (is_a, part_of, related_to и др.)
-- **Визуализация**: Интерактивные графы для отображения связей между терминами
-- **Пользовательские роли**: Разделение на студентов и преподавателей с разными правами доступа
-- **Персонализация**: Сохранение избранных терминов и отслеживание просмотров
-- **ИИ интеграция**: Интеграция с BotHub API для расширенной функциональности
+## Stack
 
-## Технологический стек
+**Frontend:** React 18, React Router, Ant Design, Axios, Styled Components, React Force Graph 2D, Vis.js, html2canvas.
 
-### Backend
-- **Django 5.2.1** - веб-фреймворк
-- **Django REST Framework 3.16.0** - API
-- **Django REST Framework Simple JWT 5.5.0** - аутентификация
-- **PostgreSQL** - база данных
-- **Pillow** - обработка изображений
-- **Requests** - HTTP клиент
+**Backend:** Django 5.2, Django REST Framework, Simple JWT, PostgreSQL, Requests, Pillow, python-dotenv.
 
-### Frontend
-- **React 18.2.0** - пользовательский интерфейс
-- **Ant Design 5.25.2** - UI компоненты
-- **React Router DOM 6.22.0** - маршрутизация
-- **Axios 1.9.0** - HTTP клиент
-- **React Force Graph 2D** - визуализация графов
-- **Vis.js** - дополнительные компоненты визуализации
-- **Styled Components** - стилизация
+## Repository structure
 
-## Структура проекта
-
-```
-semantic_core/
-├── backend/
-│   ├── semantic_core/          # Основные настройки Django
-│   ├── core/                   # Основное приложение
-│   │   ├── models.py          # Модели данных
-│   │   ├── views.py           # API представления
-│   │   ├── serializers.py     # Сериализаторы
-│   │   └── urls.py           # URL маршруты
-│   ├── manage.py              # Django management
-│   └── requirements.txt       # Python зависимости
-├── frontend/
-│   ├── src/
-│   │   ├── components/        # React компоненты
-│   │   ├── services/          # API сервисы
-│   │   └── utils/            # Утилиты
-│   ├── package.json          # Node.js зависимости
-│   └── public/               # Статические файлы
-└── media/                    # Загруженные файлы
+```text
+SemanticLinks_/
+├── .env.example
+├── ENV_SETUP.md
+├── README.md
+└── semantic_core/
+    ├── manage.py
+    ├── requirements.txt
+    ├── semantic_core/        # Django settings and root URLs
+    ├── core/                 # models, serializers, views and API URLs
+    └── frontend/             # React application
 ```
 
-## Установка и запуск
+## Local setup
 
-### Предварительные требования
+### Requirements
 
-- Python 3.8+
-- Node.js 16+
-- PostgreSQL 12+
-- Git
+- Python 3.10+ recommended;
+- Node.js 18+ recommended;
+- PostgreSQL;
+- Git.
 
-### Backend установка
+### 1. Clone the repository
 
-1. Клонируйте репозиторий:
 ```bash
-git clone <repository-url>
+git clone https://github.com/GrAnD14/SemanticLinks_.git
+cd SemanticLinks_
+```
+
+### 2. Create local configuration
+
+Copy the example file in the repository root:
+
+```bash
+cp .env.example .env
+```
+
+Windows Command Prompt:
+
+```bat
+copy .env.example .env
+```
+
+Open `.env` and replace the placeholders with your local Django and PostgreSQL configuration. Add BotHub configuration only if you want to use the AI features.
+
+See `ENV_SETUP.md` for details.
+
+### 3. Create the PostgreSQL database
+
+Create the database referenced by `DB_NAME` in your local `.env` file.
+
+For the default example name:
+
+```sql
+CREATE DATABASE "SemanticLinks";
+```
+
+The PostgreSQL account configured in `.env` must have access to that database.
+
+### 4. Start the backend
+
+From the repository root:
+
+```bash
 cd semantic_core
-```
-
-2. Создайте виртуальное окружение:
-```bash
 python -m venv venv
-source venv/bin/activate  # Linux/Mac
-# или
-venv\Scripts\activate     # Windows
 ```
 
-3. Установите зависимости:
+Activate the virtual environment.
+
+Linux/macOS:
+
+```bash
+source venv/bin/activate
+```
+
+Windows PowerShell:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+Install dependencies and apply migrations:
+
 ```bash
 pip install -r requirements.txt
-```
-
-4. Настройте базу данных PostgreSQL:
-```sql
-CREATE DATABASE SemanticLinks;
-CREATE USER postgres WITH PASSWORD '1234';
-GRANT ALL PRIVILEGES ON DATABASE SemanticLinks TO postgres;
-```
-
-5. Выполните миграции:
-```bash
 python manage.py migrate
 ```
 
-6. Создайте суперпользователя:
-```bash
-python manage.py createsuperuser
-```
+Optional demo/test data:
 
-7. Запустите сервер разработки:
-```bash
-python manage.py runserver
-```
-
-### Frontend установка
-
-1. Перейдите в директорию frontend:
-```bash
-cd frontend
-```
-
-2. Установите зависимости:
-```bash
-npm install
-```
-
-3. Запустите сервер разработки:
-```bash
-npm start
-```
-
-Приложение будет доступно по адресу: http://localhost:3000
-
-## Конфигурация
-
-### Переменные окружения
-
-Создайте файл `.env` в корне проекта:
-
-```env
-SECRET_KEY=your-secret-key
-DEBUG=True
-DATABASE_URL=postgresql://postgres:1234@localhost:5432/SemanticLinks
-BOTHUB_API_KEY=your-bothub-api-key
-BOTHUB_API_URL=https://bothub.chat/api/v2/openai/v1/chat/completions
-```
-
-### Настройки базы данных
-
-В файле `semantic_core/settings.py` настройте подключение к базе данных:
-
-```python
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'SemanticLinks',
-        'USER': 'postgres',
-        'PASSWORD': '1234',
-        'HOST': 'localhost',
-        'PORT': '5432',
-    }
-}
-```
-
-## API Endpoints
-
-### Аутентификация
-- `POST /api/token/` - получение JWT токена
-- `POST /api/token/refresh/` - обновление токена
-
-### Термины
-- `GET /api/terms/` - список терминов
-- `POST /api/terms/` - создание термина
-- `GET /api/terms/{id}/` - детали термина
-- `PUT /api/terms/{id}/` - обновление термина
-- `DELETE /api/terms/{id}/` - удаление термина
-
-### Связи
-- `GET /api/links/` - список связей
-- `POST /api/links/` - создание связи
-- `DELETE /api/links/{id}/` - удаление связи
-
-### Пользователи
-- `GET /api/profile/` - профиль пользователя
-- `PUT /api/profile/` - обновление профиля
-
-## Модели данных
-
-### Term (Термин)
-- `name` - название термина
-- `definition` - определение
-- `discipline` - связанная дисциплина
-- `course` - связанный курс
-- `specialty` - связанная специальность
-- `created_by` - создатель
-- `created_at` - дата создания
-- `updated_at` - дата обновления
-
-### SemanticLink (Семантическая связь)
-- `source` - исходный термин
-- `target` - целевой термин
-- `link_type` - тип связи
-
-### Profile (Профиль)
-- `user` - связанный пользователь
-- `role` - роль (student/teacher)
-- `profile_picture` - фото профиля
-- `patronymic` - отчество
-- `course` - курс
-- `specialty` - специальность
-
-## Разработка
-
-### Создание миграций
-```bash
-python manage.py makemigrations
-python manage.py migrate
-```
-
-### Загрузка тестовых данных
 ```bash
 python manage.py load_test_data
 ```
 
-### Запуск тестов
+Start Django:
+
 ```bash
+python manage.py runserver
+```
+
+Backend: `http://127.0.0.1:8000/`
+
+API root: `http://127.0.0.1:8000/api/`
+
+### 5. Start the frontend
+
+Open a second terminal from the repository root:
+
+```bash
+cd semantic_core/frontend
+npm install
+npm start
+```
+
+Frontend: `http://localhost:3000/`
+
+Keep both Django and React running while using the application locally.
+
+## Using the application
+
+1. Open `http://localhost:3000/`.
+2. Register an account or sign in.
+3. Authenticated users can open the semantic graph and AI assistant.
+4. Student users can work with saved terms.
+5. Teacher users can open term management.
+6. Authenticated users can open their profile.
+7. AI parsing and recommendation features require BotHub configuration in the local `.env` file.
+
+## Main API routes
+
+All application routes are under `/api/`.
+
+- `/api/register/`
+- `/api/login/`
+- `/api/users/me/`
+- `/api/terms/`
+- `/api/terms/query/`
+- `/api/links/`
+- `/api/saved-terms/`
+- `/api/recommendations/`
+- `/api/process-sentence/`
+- `/api/bothub/parse_terms/`
+
+## Development checks
+
+Backend tests:
+
+```bash
+cd semantic_core
 python manage.py test
 ```
 
-## Лицензия
+Frontend tests:
 
-Этот проект распространяется под лицензией MIT.
+```bash
+cd semantic_core/frontend
+npm test
+```
 
-## Авторы
+Production frontend build:
 
-- Разработано для образовательных целей
+```bash
+npm run build
+```
 
-## Поддержка
+## Security
 
-При возникновении проблем создайте issue в репозитории проекта. 
+- Keep local environment files outside version control.
+- Track only placeholder configuration in `.env.example`.
+- Rotate any credential that was previously committed.
+- BotHub configuration is read by the Django backend rather than bundled into React.
+
+## License
+
+MIT.
