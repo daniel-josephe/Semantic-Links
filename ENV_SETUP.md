@@ -1,28 +1,14 @@
 # Environment setup
 
-## BotHub API
+SemanticLinks reads local configuration from the repository-root `.env` file.
 
-The BotHub API key is stored outside the repository using environment variables.
+1. Copy `.env.example` to `.env`.
+2. Replace the placeholder values with your local configuration.
+3. Configure Django, PostgreSQL and (optionally) the BotHub integration using the variable names already listed in `.env.example`.
+4. Keep `.env` local. It is ignored by Git and must not be committed.
 
-1. Copy `.env.example` to `.env`:
+The backend loads `.env` automatically through `python-dotenv`.
 
-```bash
-cp .env.example .env
-```
+BotHub configuration is optional for starting the application, but the AI assistant and recommendation features require a working BotHub configuration.
 
-Windows:
-
-```powershell
-copy .env.example .env
-```
-
-2. Add your BotHub key:
-
-```env
-BOTHUB_API_KEY=your-bothub-api-key
-BOTHUB_API_URL=https://bothub.chat/api/v2/openai/v1/chat/completions
-```
-
-3. Do not commit `.env` files. They are ignored by Git.
-
-The backend reads the key through Django settings using environment variables.
+For the complete backend and frontend startup procedure, see `README.md`.
