@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Network } from "vis-network";
 import { DataSet } from "vis-data";
 import { Card, Spin, Typography, Drawer, Button, Space, message, Tag, Select, Modal, Form } from "antd";
-import { InfoCircleOutlined, SaveOutlined, ArrowLeftOutlined, CloseOutlined, EditOutlined } from "@ant-design/icons";
+import { InfoCircleOutlined, SaveOutlined, CloseOutlined, EditOutlined } from "@ant-design/icons";
 import "vis-network/styles/vis-network.css";
 import { useLocation } from 'react-router-dom';
 import { API_BASE } from './utils/api';
@@ -57,6 +57,34 @@ const DUPLICATE_TERM_COLORS = [
   '#bfbfbf', // серый
 ];
 
+const HIERARCHICAL_LAYOUT = true;
+
+const getValidPosition = (existingPositions) => {
+  const minDistance = 100;
+  const maxAttempts = 50;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const x = Math.random() * 600 - 300;
+    const y = Math.random() * 600 - 300;
+    let tooClose = false;
+
+    for (const pos of Object.values(existingPositions)) {
+      const dx = pos.x - x;
+      const dy = pos.y - y;
+      if (Math.sqrt(dx * dx + dy * dy) < minDistance) {
+        tooClose = true;
+        break;
+      }
+    }
+
+    if (!tooClose || attempt === maxAttempts - 1) {
+      return { x, y };
+    }
+  }
+
+  return { x: 0, y: 0 };
+};
+
 const GraphView = () => {
   const location = useLocation();
   const graphRef = useRef(null);
@@ -83,14 +111,11 @@ const GraphView = () => {
   const [showLinkModal, setShowLinkModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedEdge, setSelectedEdge] = useState(null);
-  const [isViewingConnections, setIsViewingConnections] = useState(false);
-  const [originalData] = useState(null);
   const userRole = localStorage.getItem('userRole');
   const [nodePositions, setNodePositions] = useState({});
   const [disciplineModalVisible, setDisciplineModalVisible] = useState(false);
   const [isEditingTerm, setIsEditingTerm] = useState(false);
   const [editForm, setEditForm] = useState({ name: '', definition: '', discipline: null, course: null, specialty: null });
-  const [hierarchicalLayout] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -122,29 +147,6 @@ const GraphView = () => {
 
         // Создаем узлы из терминов
         const nodePositions = {};
-        const getValidPosition = (existingPositions) => {
-          const minDistance = 100; // Минимальное расстояние между узлами
-          let x, y;
-          let attempts = 0;
-          const maxAttempts = 50;
-
-          do {
-            x = Math.random() * 600 - 300; // Диапазон от -300 до 300
-            y = Math.random() * 600 - 300;
-            attempts++;
-
-            // Проверяем расстояние до всех существующих позиций
-            const tooClose = Object.values(existingPositions).some(pos => {
-              const dx = pos.x - x;
-              const dy = pos.y - y;
-              return Math.sqrt(dx * dx + dy * dy) < minDistance;
-            });
-
-            if (!tooClose || attempts >= maxAttempts) break;
-          } while (true);
-
-          return { x, y };
-        };
 
         const nodes = new DataSet(
           terms.map(term => {
@@ -302,7 +304,7 @@ const GraphView = () => {
         hoverWidth: 3,
         shadow: { enabled: true, color: "rgba(0,0,0,0.08)", size: 3, x: 1, y: 1 }
       },
-      layout: hierarchicalLayout ? {
+      layout: HIERARCHICAL_LAYOUT ? {
         hierarchical: {
           enabled: true,
           direction: "UD",
@@ -311,7 +313,7 @@ const GraphView = () => {
           nodeSpacing: 200
         }
       } : { improvedLayout: true, randomSeed: 42 },
-      physics: hierarchicalLayout ? { enabled: false } : {
+      physics: HIERARCHICAL_LAYOUT ? { enabled: false } : {
         enabled: true,
         solver: "forceAtlas2Based",
         forceAtlas2Based: {
@@ -486,14 +488,14 @@ const GraphView = () => {
       console.error("Ошибка при инициализации графа:", err);
       setError(err.message);
     }
-  }, [data, terms, selectedDiscipline, selectedCourse, selectedSpecialty, editMode, userRole, selectedSource, selectedTarget, links, location.search]);
+  }, [data, terms, selectedDiscipline, selectedCourse, selectedSpecialty, editMode, userRole, selectedSource, selectedTarget, linkType, links, location.search]);
 
   useEffect(() => {
     if (networkRef.current && data && data.nodes && Object.keys(nodePositions).length === 0) {
       const positions = networkRef.current.getPositions();
       setNodePositions(positions);
     }
-  }, [data]);
+  }, [data, nodePositions]);
 
   // useEffect для отслеживания выхода из режима редактирования
   useEffect(() => {
@@ -503,7 +505,7 @@ const GraphView = () => {
       data.nodes.update(unfixedNodes);
       networkRef.current.setOptions({ physics: true });
     }
-  }, [editMode]);
+  }, [editMode, data]);
 
   const handleSaveTerm = async () => {
     if (!selectedTerm) return;
@@ -544,28 +546,6 @@ const GraphView = () => {
     fetch(`${API_BASE}/specialties/`, { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } })
       .then(res => res.json()).then(setSpecialties);
   }, []);
-
-  // Добавляем функцию возврата к общему графу
-  const handleBackToMainGraph = () => {
-    if (originalData && networkRef.current) {
-      // Просто возвращаем оригинальные узлы и связи без изменения цвета
-      const updatedNodes = originalData.nodes.get().map(node => ({
-        ...node,
-        fixed: false, // снимаем фиксацию
-        shadow: false
-      }));
-      const updatedData = {
-        nodes: new DataSet(updatedNodes),
-        edges: originalData.edges
-      };
-      networkRef.current.setData(updatedData);
-      networkRef.current.setOptions({ physics: true }); // включаем физику
-      setData(updatedData);
-      setIsViewingConnections(false);
-      setSelectedTerm(null);
-      setDrawerVisible(false);
-    }
-  };
 
   const exportGraphAsImage = () => {
     if (!networkRef.current) {
@@ -663,24 +643,6 @@ const GraphView = () => {
       // --- Конец блока ---
       // Создаем узлы из терминов
       const nodePositions = {};
-      const getValidPosition = (existingPositions) => {
-        const minDistance = 100;
-        let x, y;
-        let attempts = 0;
-        const maxAttempts = 50;
-        do {
-          x = Math.random() * 600 - 300;
-          y = Math.random() * 600 - 300;
-          attempts++;
-          const tooClose = Object.values(existingPositions).some(pos => {
-            const dx = pos.x - x;
-            const dy = pos.y - y;
-            return Math.sqrt(dx * dx + dy * dy) < minDistance;
-          });
-          if (!tooClose || attempts >= maxAttempts) break;
-        } while (true);
-        return { x, y };
-      };
       const nodes = new DataSet(
         terms.map(term => {
           const position = getValidPosition(nodePositions);
@@ -833,15 +795,6 @@ const GraphView = () => {
         <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
           {/* Inner div with filters and main buttons - apply top margin here */}
           <div className="mt-6" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: '24px' }}>
-            {isViewingConnections && (
-              <Button 
-                onClick={handleBackToMainGraph}
-                icon={<ArrowLeftOutlined />}
-                style={{ marginRight: 8 }}
-              >
-                Назад к общему графу
-              </Button>
-            )}
             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
               <Select
                 placeholder="Дисциплина"
