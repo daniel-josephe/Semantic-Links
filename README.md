@@ -18,7 +18,7 @@ The project combines a React frontend with a Django REST API, JWT authentication
 
 ## Stack
 
-**Frontend:** React 18, React Router, Ant Design, Styled Components, Vis Network, Vis Data, Lodash.
+**Frontend:** React 18, React Router, Ant Design, Styled Components, Vis Network, Vis Data.
 
 **Backend:** Django 5.2, Django REST Framework, Simple JWT, PostgreSQL, Requests, Pillow, python-dotenv.
 
