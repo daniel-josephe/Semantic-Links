@@ -1,9 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Card, Form, Input, Button, Select, Upload, Avatar, message, Spin, Row, Col, Descriptions, Progress } from 'antd';
 import { UserOutlined, EditOutlined, HistoryOutlined, BookOutlined } from '@ant-design/icons';
 import { apiUrl } from '../../utils/api';
 
 const { Option } = Select;
+
+const cleanString = (str) => {
+  if (typeof str !== 'string') return str;
+  return str.replace(/\\\[|\\\]|'|"|\[|\]/g, '');
+};
 
 const ProfilePage = () => {
   const [form] = Form.useForm();
@@ -17,13 +22,7 @@ const ProfilePage = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [currentAvatarUrl, setCurrentAvatarUrl] = useState(null);
 
-  useEffect(() => {
-    fetchProfile();
-    fetchSpecialties();
-    fetchCourses();
-  }, []);
-
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     setLoading(true);
     try {
       const response = await fetch(apiUrl('users/me/'), {
@@ -45,9 +44,9 @@ const ProfilePage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [form]);
 
-  const fetchSpecialties = async () => {
+  const fetchSpecialties = useCallback(async () => {
     try {
       const response = await fetch(apiUrl('specialties/'), {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
@@ -57,9 +56,9 @@ const ProfilePage = () => {
         setSpecialties(data);
       }
     } catch {}
-  };
+  }, []);
 
-  const fetchCourses = async () => {
+  const fetchCourses = useCallback(async () => {
     try {
       const response = await fetch(apiUrl('courses/'), {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
@@ -69,7 +68,13 @@ const ProfilePage = () => {
         setCourses(data);
       }
     } catch {}
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchProfile();
+    fetchSpecialties();
+    fetchCourses();
+  }, [fetchProfile, fetchSpecialties, fetchCourses]);
 
   const handleAvatarChange = (info) => {
     const file = info.file && info.file.originFileObj;
@@ -164,13 +169,6 @@ const ProfilePage = () => {
     setAvatarFile(null);
     setAvatarPreview(null);
     setIsEditing(false);
-  };
-
-  // Helper function to clean string data
-  const cleanString = (str) => {
-    if (typeof str !== 'string') return str;
-    // Remove various combinations of brackets, quotes, and backslashes
-    return str.replace(/\\\[|\\\]|\'|"|\[|\]/g, '');
   };
 
   if (loading) {
