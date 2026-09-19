@@ -9,7 +9,7 @@ import HomePage from './components/home/HomePage';
 import { HomeOutlined, SearchOutlined, BookOutlined, EditOutlined, LogoutOutlined, ShareAltOutlined, UserOutlined } from '@ant-design/icons';
 import styled from 'styled-components';
 import AuthTabs from './components/auth/AuthTabs';
-import ProfilePage from './components/Profile_1/ProfilePage';
+import ProfilePage from './components/profile/ProfilePage';
 
 const { Header, Content, Footer } = Layout;
 
@@ -37,7 +37,7 @@ const StyledContent = styled(Content)`
 
 const StyledFooter = styled(Footer)`
   text-align: center;
-  background: #f0f25;
+  background: #f0f2f5;
   padding: 24px 50px;
   color: rgba(0, 0, 0, 0.45);
 `;
