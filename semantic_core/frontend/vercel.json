@@ -4,7 +4,7 @@
   "outputDirectory": "build",
   "rewrites": [
     {
-      "source": "/((?!static/|favicon\\.ico|favicon\\.png|manifest\\.json|robots\\.txt|logo192\\.png|logo512\\.png).*)",
+      "source": "/((?!static/|favicon\\.png|robots\\.txt).*)",
       "destination": "/index.html"
     }
   ]
