@@ -1,15 +1,16 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Route, Routes, Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
-import { Layout, Menu, Button, message } from 'antd';
-import GraphView from './GraphView';
-import Recommendations from './components/student/Recommendations';
-import SavedTerms from './components/student/SavedTerms';
-import TermManagement from './components/teacher/TermManagement';
+import { Layout, Menu, Button, message, Spin } from 'antd';
 import HomePage from './components/home/HomePage';
 import { HomeOutlined, SearchOutlined, BookOutlined, EditOutlined, LogoutOutlined, ShareAltOutlined, UserOutlined } from '@ant-design/icons';
 import styled from 'styled-components';
-import AuthTabs from './components/auth/AuthTabs';
-import ProfilePage from './components/profile/ProfilePage';
+
+const GraphView = lazy(() => import('./GraphView'));
+const Recommendations = lazy(() => import('./components/student/Recommendations'));
+const SavedTerms = lazy(() => import('./components/student/SavedTerms'));
+const TermManagement = lazy(() => import('./components/teacher/TermManagement'));
+const AuthTabs = lazy(() => import('./components/auth/AuthTabs'));
+const ProfilePage = lazy(() => import('./components/profile/ProfilePage'));
 
 const { Header, Content, Footer } = Layout;
 
@@ -102,16 +103,24 @@ const App = () => {
         </StyledMenu>
       </StyledHeader>
       <StyledContent>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/home" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
-          <Route path="/graph" element={<ProtectedRoute><GraphView /></ProtectedRoute>} />
-          <Route path="/search" element={<ProtectedRoute><Recommendations /></ProtectedRoute>} />
-          <Route path="/saved" element={<ProtectedRoute><SavedTerms /></ProtectedRoute>} />
-          <Route path="/terms" element={<ProtectedRoute requiredRole="teacher"><TermManagement /></ProtectedRoute>} />
-          <Route path="/login" element={token ? <Navigate to="/home" replace /> : <AuthTabs />} />
-          <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-        </Routes>
+        <Suspense
+          fallback={
+            <div style={{ display: 'flex', justifyContent: 'center', padding: '80px 0' }}>
+              <Spin size="large" />
+            </div>
+          }
+        >
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/home" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
+            <Route path="/graph" element={<ProtectedRoute><GraphView /></ProtectedRoute>} />
+            <Route path="/search" element={<ProtectedRoute><Recommendations /></ProtectedRoute>} />
+            <Route path="/saved" element={<ProtectedRoute><SavedTerms /></ProtectedRoute>} />
+            <Route path="/terms" element={<ProtectedRoute requiredRole="teacher"><TermManagement /></ProtectedRoute>} />
+            <Route path="/login" element={token ? <Navigate to="/home" replace /> : <AuthTabs />} />
+            <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+          </Routes>
+        </Suspense>
       </StyledContent>
       <StyledFooter>SemanticLinks ©{new Date().getFullYear()} Created for Students</StyledFooter>
     </StyledLayout>
