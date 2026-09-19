@@ -1,4 +1,7 @@
 {
+  "framework": "create-react-app",
+  "buildCommand": "CI=false npm run build",
+  "outputDirectory": "build",
   "rewrites": [
     {
       "source": "/((?!static/|favicon\\.ico|favicon\\.png|manifest\\.json|robots\\.txt|logo192\\.png|logo512\\.png).*)",
