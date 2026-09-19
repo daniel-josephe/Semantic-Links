@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { List, Card, Button, message, Spin, Input, Row, Col, Tag, Select, DatePicker } from 'antd';
 import { DeleteOutlined, SearchOutlined } from '@ant-design/icons';
-import { debounce } from 'lodash';
 import { useNavigate } from 'react-router-dom';
 import { apiUrl } from '../../utils/api';
 
@@ -21,7 +20,7 @@ const SavedTerms = () => {
   const [disciplines, setDisciplines] = useState([]);
   const [courses, setCourses] = useState([]);
 
-  const fetchSavedTerms = async (searchQuery = '', disciplineId = null, courseId = null, statusFilter = null, savedAfter = null, savedBefore = null) => {
+  const fetchSavedTerms = useCallback(async (searchQuery = '', disciplineId = null, courseId = null, statusFilter = null, savedAfter = null, savedBefore = null) => {
     try {
       setLoading(true);
       let url = apiUrl('saved-terms/?');
@@ -65,10 +64,9 @@ const SavedTerms = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchSavedTerms();
     fetch(apiUrl('disciplines/'), {
       headers: {
         'Authorization': `Bearer ${localStorage.getItem('token')}`
@@ -87,17 +85,23 @@ const SavedTerms = () => {
   }, []);
 
   useEffect(() => {
-    fetchSavedTerms(search, selectedDiscipline, selectedCourse, selectedStatus, savedDateRange ? savedDateRange[0]?.format('YYYY-MM-DD') : null, savedDateRange ? savedDateRange[1]?.format('YYYY-MM-DD') : null);
-  }, [selectedDiscipline, selectedCourse, selectedStatus, savedDateRange]);
+    const delay = search ? 500 : 0;
+    const timeoutId = setTimeout(() => {
+      fetchSavedTerms(
+        search,
+        selectedDiscipline,
+        selectedCourse,
+        selectedStatus,
+        savedDateRange ? savedDateRange[0]?.format('YYYY-MM-DD') : null,
+        savedDateRange ? savedDateRange[1]?.format('YYYY-MM-DD') : null
+      );
+    }, delay);
 
-  const debouncedSearch = debounce((value, disciplineId, courseId, statusFilter, savedAfter, savedBefore) => {
-    fetchSavedTerms(value, disciplineId, courseId, statusFilter, savedAfter, savedBefore);
-  }, 500);
+    return () => clearTimeout(timeoutId);
+  }, [fetchSavedTerms, search, selectedDiscipline, selectedCourse, selectedStatus, savedDateRange]);
 
   const handleSearchChange = (e) => {
-    const value = e.target.value;
-    setSearch(value);
-    debouncedSearch(value, selectedDiscipline, selectedCourse, selectedStatus, savedDateRange ? savedDateRange[0]?.format('YYYY-MM-DD') : null, savedDateRange ? savedDateRange[1]?.format('YYYY-MM-DD') : null);
+    setSearch(e.target.value);
   };
 
   const handleDisciplineChange = (value) => {
