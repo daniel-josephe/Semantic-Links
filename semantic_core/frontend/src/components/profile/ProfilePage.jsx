@@ -1,8 +1,6 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, Form, Input, Button, Select, Upload, Avatar, message, Spin, Row, Col, Descriptions, Progress } from 'antd';
-import { UserOutlined, UploadOutlined, EditOutlined, HistoryOutlined, BookOutlined } from '@ant-design/icons';
-import StudentProfile from './StudentProfile';
-import TeacherProfile from './TeacherProfile';
+import { UserOutlined, EditOutlined, HistoryOutlined, BookOutlined } from '@ant-design/icons';
 import { apiUrl } from '../../utils/api';
 
 const { Option } = Select;
@@ -16,7 +14,6 @@ const ProfilePage = () => {
   const [saving, setSaving] = useState(false);
   const [specialties, setSpecialties] = useState([]);
   const [courses, setCourses] = useState([]);
-  const fileInputRef = useRef();
   const [isEditing, setIsEditing] = useState(false);
   const [currentAvatarUrl, setCurrentAvatarUrl] = useState(null);
 

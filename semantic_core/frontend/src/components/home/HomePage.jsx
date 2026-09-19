@@ -1,8 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { Typography, Card, Row, Col, Button, Space, Statistic, Divider } from 'antd';
+import React from 'react';
+import { Typography, Card, Row, Col, Button } from 'antd';
 import { 
-  BookOutlined, 
-  TeamOutlined, 
   LinkOutlined, 
   SearchOutlined,
   ArrowRightOutlined,
@@ -83,17 +81,6 @@ const IconWrapper = styled.div`
   }
 `;
 
-const StatisticCard = styled(Card)`
-  border-radius: 12px;
-  overflow: hidden;
-  transition: all 0.3s ease;
-
-  &:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-  }
-`;
-
 const BenefitsSection = styled.div`
   padding: 48px 0;
   background: #fafafa;
@@ -117,39 +104,7 @@ const BenefitItem = styled.div`
 
 const HomePage = () => {
   const navigate = useNavigate();
-  const userRole = localStorage.getItem('userRole');
   const token = localStorage.getItem('token');
-  const [stats, setStats] = useState({
-    terms: 0,
-    links: 0,
-    users: 0
-  });
-
-  useEffect(() => {
-    // Анимация счетчиков
-    const duration = 2000;
-    const steps = 50;
-    const interval = duration / steps;
-
-    const animateValue = (start, end, setter) => {
-      let current = start;
-      const increment = (end - start) / steps;
-      
-      const timer = setInterval(() => {
-        current += increment;
-        if ((increment > 0 && current >= end) || (increment < 0 && current <= end)) {
-          current = end;
-          clearInterval(timer);
-        }
-        setter(Math.round(current));
-      }, interval);
-    };
-
-    animateValue(0, 1000, (value) => setStats(prev => ({ ...prev, terms: value })));
-    animateValue(0, 2500, (value) => setStats(prev => ({ ...prev, links: value })));
-    animateValue(0, 500, (value) => setStats(prev => ({ ...prev, users: value })));
-  }, []);
-
   const features = [
     {
       icon: <LinkOutlined style={{ fontSize: 32, color: '#52c41a' }} />,

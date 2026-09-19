@@ -12,7 +12,6 @@ const TermManagement = () => {
     const [editingTerm, setEditingTerm] = useState(null);
     const [form] = Form.useForm();
     const [disciplines, setDisciplines] = useState([]);
-    const [courses, setCourses] = useState([]);
     const [specialties, setSpecialties] = useState([]);
     const [linksModalVisible, setLinksModalVisible] = useState(false);
     const [selectedTerm, setSelectedTerm] = useState(null);
@@ -21,8 +20,6 @@ const TermManagement = () => {
     const [linkTarget, setLinkTarget] = useState(null);
     const [linkType, setLinkType] = useState('related');
     const [linksLoading, setLinksLoading] = useState(false);
-    const [bothubTerms, setBothubTerms] = useState([]);
-    const [aiLoading, setAiLoading] = useState(false);
     const [coursesList, setCoursesList] = useState([]);
     const [searchText, setSearchText] = useState('');
     const [filterDiscipline, setFilterDiscipline] = useState(null);
@@ -86,11 +83,8 @@ const TermManagement = () => {
 
     const fetchCategories = async () => {
         try {
-            const [disciplinesRes, coursesRes, specialtiesRes] = await Promise.all([
+            const [disciplinesRes, specialtiesRes] = await Promise.all([
                 fetch(apiUrl('disciplines/'), {
-                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                }),
-                fetch(apiUrl('courses/'), {
                     headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
                 }),
                 fetch(apiUrl('specialties/'), {
@@ -98,14 +92,12 @@ const TermManagement = () => {
                 })
             ]);
 
-            const [disciplinesData, coursesData, specialtiesData] = await Promise.all([
+            const [disciplinesData, specialtiesData] = await Promise.all([
                 disciplinesRes.json(),
-                coursesRes.json(),
                 specialtiesRes.json()
             ]);
 
             if (Array.isArray(disciplinesData)) setDisciplines(disciplinesData);
-            if (Array.isArray(coursesData)) setCourses(coursesData);
             if (Array.isArray(specialtiesData)) setSpecialties(specialtiesData);
         } catch (error) {
             message.error('Ошибка при загрузке категорий');

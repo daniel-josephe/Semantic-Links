@@ -1,11 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Network } from "vis-network";
 import { DataSet } from "vis-data";
-import { Card, Spin, Typography, Drawer, Button, Space, message, Tag, Select, Modal, Form, Checkbox } from "antd";
+import { Card, Spin, Typography, Drawer, Button, Space, message, Tag, Select, Modal, Form } from "antd";
 import { InfoCircleOutlined, SaveOutlined, ArrowLeftOutlined, CloseOutlined, EditOutlined } from "@ant-design/icons";
 import "vis-network/styles/vis-network.css";
-import { EyeOutlined } from "@ant-design/icons"; // добавить импорт
-import html2canvas from "html2canvas";
 import { useLocation } from 'react-router-dom';
 import { API_BASE } from './utils/api';
 const { Title, Paragraph } = Typography;
@@ -86,226 +84,13 @@ const GraphView = () => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedEdge, setSelectedEdge] = useState(null);
   const [isViewingConnections, setIsViewingConnections] = useState(false);
-  const [originalData, setOriginalData] = useState(null);
+  const [originalData] = useState(null);
   const userRole = localStorage.getItem('userRole');
   const [nodePositions, setNodePositions] = useState({});
   const [disciplineModalVisible, setDisciplineModalVisible] = useState(false);
-  const [contextMenuPosition, setContextMenuPosition] = useState(null);
-  const [selectedNode, setSelectedNode] = useState(null);
   const [isEditingTerm, setIsEditingTerm] = useState(false);
   const [editForm, setEditForm] = useState({ name: '', definition: '', discipline: null, course: null, specialty: null });
-  const [showOnlySelected, setShowOnlySelected] = useState(false);
-  const [hideSecondaryLinks, setHideSecondaryLinks] = useState(false);
-  const [hierarchicalLayout, setHierarchicalLayout] = useState(true);
-
-  // Типы связей, которые считаются второстепенными
-  const SECONDARY_LINK_TYPES = ["example", "uses"];
-
-  const fetchTermConnections = async (termId) => {
-    try {
-      // Проверяем оба возможных ключа токена
-      const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
-      if (!token) {
-        message.error('Требуется авторизация');
-        return;
-      }
-
-      const response = await fetch(`${API_BASE}/terms/${termId}/connections/`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        }
-      });
-
-      if (response.status === 401) {
-        // Если токен истек, пробуем обновить его
-        const refreshToken = localStorage.getItem('refreshToken');
-        if (refreshToken) {
-          try {
-            const refreshResponse = await fetch(`${API_BASE}/token/refresh/`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({ refresh: refreshToken })
-            });
-
-            if (refreshResponse.ok) {
-              const { access } = await refreshResponse.json();
-              // Сохраняем токен под обоими ключами для совместимости
-              localStorage.setItem('token', access);
-              localStorage.setItem('accessToken', access);
-              
-              // Повторяем запрос с новым токеном
-              const retryResponse = await fetch(`${API_BASE}/terms/${termId}/connections/`, {
-                method: 'GET',
-                headers: {
-                  'Authorization': `Bearer ${access}`,
-                  'Content-Type': 'application/json',
-                  'Accept': 'application/json'
-                }
-              });
-
-              if (!retryResponse.ok) {
-                throw new Error(`Ошибка загрузки связей: ${retryResponse.status}`);
-              }
-
-              const connections = await retryResponse.json();
-              return processConnectionsData(connections);
-            }
-          } catch (refreshError) {
-            console.error('Ошибка обновления токена:', refreshError);
-            message.error('Требуется повторная авторизация');
-            return;
-          }
-        } else {
-          message.error('Требуется повторная авторизация');
-          return;
-        }
-      }
-
-      if (!response.ok) {
-        throw new Error(`Ошибка загрузки связей: ${response.status}`);
-      }
-
-      const connections = await response.json();
-      return processConnectionsData(connections);
-    } catch (err) {
-      console.error("Ошибка при загрузке связей термина:", err);
-      message.error(err.message);
-      return null;
-    }
-  };
-
-  // Выносим обработку данных в отдельную функцию
-  const processConnectionsData = (connections) => {
-    if (!connections || !connections.term || !connections.connected_terms || !connections.links) {
-      throw new Error('Неверный формат данных от сервера');
-    }
-      
-    // Считаем, сколько раз встречается каждый label среди всех узлов (term + connected_terms)
-    const allTerms = [connections.term, ...connections.connected_terms];
-    const labelCounts = {};
-    allTerms.forEach(t => {
-      labelCounts[t.name] = (labelCounts[t.name] || 0) + 1;
-    });
-    // Для назначения цвета каждому id с одинаковым label
-    const labelColorIndexes = {};
-
-    // Создаем узлы
-    const nodes = new DataSet([
-      {
-        id: connections.term.id,
-        label: connections.term.name,
-        title: connections.term.definition || connections.term.name,
-        group: "selected",
-        font: {
-          size: 20,
-          face: "Arial",
-          color: "#2c3e50",
-          strokeWidth: 2,
-          strokeColor: "#fff"
-        },
-        shape: "dot",
-        size: 30,
-        borderWidth: 3,
-        shadow: false,
-        color: {
-          background: "#fff",
-          border: (() => {
-            // Если термин не дублируется — синий, иначе по палитре
-            if (labelCounts[connections.term.name] === 1) return '#1890ff';
-            if (!labelColorIndexes[connections.term.name]) labelColorIndexes[connections.term.name] = 0;
-            const idx = labelColorIndexes[connections.term.name]++;
-            return DUPLICATE_TERM_COLORS[idx % DUPLICATE_TERM_COLORS.length];
-          })(),
-          highlight: {
-            background: "#e3f2fd",
-            border: "#e74c3c"
-          },
-          hover: {
-            background: "#e3f2fd",
-            border: "#e74c3c"
-          }
-        }
-      },
-      ...connections.connected_terms.map(term => {
-        // Назначаем цвет для каждого id с одинаковым label
-        if (!labelColorIndexes[term.name]) labelColorIndexes[term.name] = 0;
-        const idx = labelColorIndexes[term.name]++;
-        return {
-          id: term.id,
-          label: term.name,
-          title: term.definition || term.name,
-          group: "connected",
-          font: {
-            size: 16,
-            face: "Arial",
-            color: "#2c3e50",
-            strokeWidth: 2,
-            strokeColor: "#fff"
-          },
-          shape: "dot",
-          size: 20,
-          borderWidth: 2,
-          shadow: false,
-          color: {
-            background: "#fff",
-            border: labelCounts[term.name] === 1 ? '#1890ff' : DUPLICATE_TERM_COLORS[idx % DUPLICATE_TERM_COLORS.length],
-            highlight: {
-              background: "#e3f2fd",
-              border: "#2196f3"
-            },
-            hover: {
-              background: "#e3f2fd",
-              border: "#2196f3"
-            }
-          }
-        };
-      })
-    ]);
-
-    // Создаем связи
-    const nodeDegree = {};
-    connections.links.forEach(link => {
-      nodeDegree[link.source.id] = (nodeDegree[link.source.id] || 0) + 1;
-      nodeDegree[link.target.id] = (nodeDegree[link.target.id] || 0) + 1;
-    });
-
-    const edges = new DataSet(
-      connections.links.map(link => {
-        const color = LINK_TYPE_COLORS[link.link_type] || LINK_TYPE_COLORS.default;
-        const degree = Math.max(nodeDegree[link.source.id] || 1, nodeDegree[link.target.id] || 1);
-        return {
-          from: link.source.id,
-          to: link.target.id,
-          arrows: {
-            to: { enabled: true, scaleFactor: 0.8, type: "arrow" }
-          },
-          smooth: { type: "curvedCW", roundness: 0.3 },
-          color: { color, highlight: color, hover: color, opacity: 0.8 },
-          font: {
-            size: 14,
-            face: "Arial",
-            color: "#2c3e50",
-            align: "middle",
-            strokeWidth: 2,
-            strokeColor: "#ffffff",
-            background: "#ffffff"
-          },
-          width: Math.min(2 + degree, 10),
-          selectionWidth: 3,
-          hoverWidth: 3,
-          shadow: { enabled: true, color: "rgba(0,0,0,0.08)", size: 3, x: 1, y: 1 },
-        title: LINK_TYPE_LABELS[link.link_type] || link.link_type
-        };
-      })
-    );
-
-    return { nodes, edges };
-  };
+  const [hierarchicalLayout] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -543,7 +328,6 @@ const GraphView = () => {
         hover: true,
         tooltipDelay: 120,
         zoomView: true,
-        dragView: true,
         navigationButtons: true,
         keyboard: { enabled: true, speed: { x: 10, y: 10, zoom: 0.1 }, bindToWindow: true },
         dragNodes: true,
@@ -810,29 +594,6 @@ const GraphView = () => {
       console.error('Ошибка при экспорте графа:', error);
       message.error('Не удалось экспортировать граф');
     }
-  };
-
-  const renderNodeContextMenu = ({ event, node }) => {
-    event.preventDefault();
-    setContextMenuPosition({ x: event.clientX, y: event.clientY });
-    setSelectedNode(node);
-  };
-
-  const renderEdgeContextMenu = ({ event, edge }) => {
-    event.preventDefault();
-    setContextMenuPosition({ x: event.clientX, y: event.clientY });
-    setSelectedEdge(edge);
-  };
-
-  // Функции для получения названий из ID
-  const getDisciplineName = (disciplineId) => {
-    // Проверяем, что disciplines является массивом, прежде чем вызывать find
-    const discipline = Array.isArray(disciplines) ? disciplines.find(d => d.id === disciplineId) : null;
-    return discipline ? discipline.name : 'Неизвестная дисциплина';
-  };
-
-  const getCourseName = (courseId) => {
-    // ... existing code ...
   };
 
   // Добавляю функцию handleDeleteTerm
