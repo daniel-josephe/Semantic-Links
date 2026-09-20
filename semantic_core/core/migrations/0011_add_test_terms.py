@@ -98,21 +98,13 @@ def add_initial_terms(apps, schema_editor):
             link_type=link_type
         )
 
-def remove_initial_terms(apps, schema_editor):
-    Term = apps.get_model('core', 'Term')
-    Discipline = apps.get_model('core', 'Discipline')
-    Course = apps.get_model('core', 'Course')
-    
-    # Удаляем все термины, курсы и дисциплины
-    Term.objects.all().delete()
-    Course.objects.all().delete()
-    Discipline.objects.all().delete()
-
 class Migration(migrations.Migration):
     dependencies = [
         ('core', '0010_neuralnetworklog'),
     ]
 
     operations = [
-        migrations.RunPython(add_initial_terms, remove_initial_terms),
+        # Seed records have no provenance marker. Reversal must stop rather
+        # than delete user data or allow a later forward run to duplicate seeds.
+        migrations.RunPython(add_initial_terms),
     ] 

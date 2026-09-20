@@ -952,11 +952,7 @@ const GraphView = () => {
             )}
             {/* Преподаватель */}
             {selectedTermDetails.created_by && (
-              <Paragraph><b>Преподаватель:</b> {[
-                selectedTermDetails.created_by.profile?.first_name,
-                selectedTermDetails.created_by.profile?.patronymic,
-                selectedTermDetails.created_by.profile?.last_name
-              ].filter(Boolean).join(' ') || selectedTermDetails.created_by.username || selectedTermDetails.created_by.email}
+              <Paragraph><b>Преподаватель:</b> {selectedTermDetails.created_by.username}
               </Paragraph>
             )}
             {/* Дата добавления */}

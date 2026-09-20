@@ -192,6 +192,9 @@ npm run build
 
 ## Security
 
+Access rules, teacher approval, signing-key rotation, and migration instructions:
+[SECURITY.md](SECURITY.md).
+
 - Keep local environment files outside version control.
 - Track only placeholder configuration in `.env.example`.
 - Rotate any credential that was previously committed.

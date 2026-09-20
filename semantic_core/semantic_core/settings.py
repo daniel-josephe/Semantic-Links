@@ -8,6 +8,7 @@ import os
 
 from dotenv import load_dotenv
 import dj_database_url
+from .security import validate_secret_key
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -19,6 +20,10 @@ if not SECRET_KEY:
     raise RuntimeError(
         "SECRET_KEY is not set. Copy .env.example to .env and configure it."
     )
+
+SECRET_KEY = validate_secret_key(SECRET_KEY)
+# Compromised signing keys must not remain valid during rotation.
+SECRET_KEY_FALLBACKS = []
 
 DEBUG = os.getenv("DEBUG", "False").strip().lower() in {"1", "true", "yes", "on"}
 

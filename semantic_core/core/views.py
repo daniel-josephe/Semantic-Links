@@ -14,8 +14,9 @@ from .models import (
     Discipline, Course, Specialty, Term, 
     SemanticLink, SavedTerm, NeuralNetworkLog, Profile, ViewedTerm
 )
-from .permissions import IsTeacher, IsStudent, IsTeacherOrAdmin
-from django.db import models
+from .permissions import IsStudent, IsTeacherOrAdmin
+from rest_framework.exceptions import PermissionDenied
+from django.db import models, transaction
 from rest_framework import serializers
 from .bothub import BotHub
 import json
@@ -170,7 +171,32 @@ class UserDetailView(APIView):
             return Response(ProfileSerializer(profile, context={'request': request}).data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-class DisciplineViewSet(viewsets.ModelViewSet):
+class OwnedCatalogViewSet(viewsets.ModelViewSet):
+    @transaction.atomic
+    def perform_destroy(self, instance):
+        # Lock the parent before checking references. PostgreSQL then prevents
+        # a concurrent FK insert from bypassing the cross-owner deletion guard.
+        instance = type(instance).objects.select_for_update().get(pk=instance.pk)
+        if not self.request.user.is_staff:
+            user_id = self.request.user.id
+            if isinstance(instance, (Discipline, Course)):
+                references = instance.term_set.exclude(created_by_id=user_id).exists()
+                if isinstance(instance, Discipline):
+                    references |= instance.course_set.exclude(created_by_id=user_id).exists()
+            else:
+                references = SemanticLink.objects.filter(
+                    Q(source=instance) | Q(target=instance)
+                ).exclude(
+                    source__created_by_id=user_id, target__created_by_id=user_id
+                ).exists()
+            if references:
+                raise PermissionDenied(
+                    'Объект используется чужими записями. Удаление доступно администратору.'
+                )
+        super().perform_destroy(instance)
+
+
+class DisciplineViewSet(OwnedCatalogViewSet):
     queryset = Discipline.objects.all()
     serializer_class = DisciplineSerializer
 
@@ -183,7 +209,7 @@ class DisciplineViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
 
-class CourseViewSet(viewsets.ModelViewSet):
+class CourseViewSet(OwnedCatalogViewSet):
     queryset = Course.objects.all()
     serializer_class = CourseSerializer
 
@@ -202,12 +228,12 @@ class SpecialtyViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ['list', 'retrieve']:
             return [AllowAny()]
-        return [IsAuthenticated(), IsTeacherOrAdmin()]
+        return [IsAdminUser()]
 
     def perform_create(self, serializer):
         serializer.save()
 
-class TermViewSet(viewsets.ModelViewSet):
+class TermViewSet(OwnedCatalogViewSet):
     queryset = Term.objects.all()
     serializer_class = TermSerializer
 
@@ -223,7 +249,7 @@ class TermViewSet(viewsets.ModelViewSet):
         # Log term view for authenticated students when retrieving a single term
         instance = self.get_object()
         # REMOVE the automatic logging of ViewedTerm here
-        # if request.user.is_authenticated and request.user.profile.role == 'student':
+        # if IsStudent().has_permission(request, None):
         #     viewed_term, created = ViewedTerm.objects.get_or_create(
         #         user=request.user,
         #         term=instance,
@@ -256,37 +282,6 @@ class SemanticLinkViewSet(viewsets.ModelViewSet):
         if self.action in ['list', 'retrieve']:
             return [AllowAny()]
         return [IsAuthenticated(), IsTeacherOrAdmin()]
-
-    def create(self, request, *args, **kwargs):
-        try:
-            print(f"[DEBUG] Получен запрос на создание связи: {request.data}")
-            serializer = self.get_serializer(data=request.data)
-            serializer.is_valid(raise_exception=True)
-            self.perform_create(serializer)
-            headers = self.get_success_headers(serializer.data)
-            return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
-        except Exception as e:
-            print(f"[DEBUG] Ошибка при создании связи: {str(e)}")
-            return Response(
-                {'error': str(e)},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-    def perform_create(self, serializer):
-        try:
-            serializer.save()
-            print(f"[DEBUG] Создана новая связь: {serializer.instance}")
-        except Exception as e:
-            print(f"[DEBUG] Ошибка при сохранении связи: {str(e)}")
-            raise serializers.ValidationError(str(e))
-
-    def perform_destroy(self, instance):
-        try:
-            print(f"[DEBUG] Удаление связи: {instance}")
-            instance.delete()
-        except Exception as e:
-            print(f"[DEBUG] Ошибка при удалении связи: {str(e)}")
-            raise serializers.ValidationError(str(e))
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
@@ -419,25 +414,6 @@ class ProcessSentenceView(APIView):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
 
-class SemanticLinkSerializer(serializers.ModelSerializer):
-    source = TermSerializer(read_only=True)
-    target = TermSerializer(read_only=True)
-    source_id = serializers.PrimaryKeyRelatedField(
-        queryset=Term.objects.all(),
-        source='source',
-        write_only=True
-    )
-    target_id = serializers.PrimaryKeyRelatedField(
-        queryset=Term.objects.all(),
-        source='target',
-        write_only=True
-    )
-
-    class Meta:
-        model = SemanticLink
-        fields = ['id', 'source', 'target', 'link_type', 'source_id', 'target_id', 'updated_at']
-        
-
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def process_sentence(request):
@@ -492,7 +468,7 @@ def get_term_connections(request, term_id):
         
         # Handle ViewedTerm logging separately
         try:
-            if request.user.is_authenticated and request.user.profile.role == 'student':
+            if IsStudent().has_permission(request, None):
                 viewed_term, created = ViewedTerm.objects.get_or_create(
                     user=request.user,
                     term=term,
@@ -659,7 +635,7 @@ def mark_term_as_viewed(request, term_id):
         term = Term.objects.get(id=term_id)
         user = request.user
 
-        if user.profile.role != 'student':
+        if not IsStudent().has_permission(request, None):
             return Response({'error': 'Только студенты могут отмечать термины как изученные.'}, status=status.HTTP_403_FORBIDDEN)
 
         viewed_term, created = ViewedTerm.objects.get_or_create(

@@ -1,5 +1,9 @@
 # Deploy SemanticLinks
 
+Before updating an existing installation, follow [the security upgrade steps](SECURITY.md).
+They cover signing-key rotation, migration `0018`, and administrator verification
+of existing teacher accounts. Unverified accounts retain student access.
+
 Production consists of two separately deployed parts:
 
 - **Django API:** Render Web Service + Render PostgreSQL

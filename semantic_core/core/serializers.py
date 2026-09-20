@@ -2,23 +2,34 @@ from rest_framework import serializers
 from django.contrib.auth.models import User
 from .models import Profile, Term, Course, Discipline, Specialty, SemanticLink, SavedTerm
 from django.db import models
+from django.db import transaction
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from rest_framework.exceptions import PermissionDenied
+from .permissions import is_teacher
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
-    role = serializers.ChoiceField(choices=['student', 'teacher'], default='student')
+    role = serializers.ChoiceField(choices=['student'], default='student', write_only=True)
 
     class Meta:
         model = User
         fields = ['username', 'email', 'password', 'role']
 
+    def validate(self, attrs):
+        user = User(username=attrs['username'], email=attrs.get('email', ''))
+        try:
+            validate_password(attrs['password'], user=user)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({'password': exc.messages}) from exc
+        return attrs
+
+    @transaction.atomic
     def create(self, validated_data):
-        role = validated_data.pop('role', 'student')
+        validated_data.pop('role', None)
         password = validated_data.pop('password')
-        user = User.objects.create_user(**validated_data)
-        user.set_password(password)
-        user.save()
-        
-        Profile.objects.create(user=user, role=role)
+        user = User.objects.create_user(password=password, **validated_data)
+        Profile.objects.create(user=user, role='student')
         return user
     
 class SpecialtySerializer(serializers.ModelSerializer):
@@ -45,6 +56,7 @@ class CourseSerializer(serializers.ModelSerializer):
         return None
 
 class ProfileSerializer(serializers.ModelSerializer):
+    role = serializers.SerializerMethodField()
     first_name = serializers.CharField(source='user.first_name', required=False, allow_blank=True, allow_null=True)
     last_name = serializers.CharField(source='user.last_name', required=False, allow_blank=True, allow_null=True)
     profile_picture = serializers.ImageField(required=False, allow_null=True)
@@ -82,6 +94,9 @@ class ProfileSerializer(serializers.ModelSerializer):
     last_added_term = serializers.SerializerMethodField()
     last_edited_term = serializers.SerializerMethodField()
     last_created_link = serializers.SerializerMethodField()
+
+    def get_role(self, obj):
+        return 'teacher' if obj.user.is_staff or is_teacher(obj.user) else 'student'
 
     def get_profile_picture_url(self, obj):
         request = self.context.get('request')
@@ -253,24 +268,22 @@ class ProfileSerializer(serializers.ModelSerializer):
         instance.save()
         return instance
 
+class PublicAuthorSerializer(serializers.ModelSerializer):
+    """Only public attribution; no contact details, profile, or activity."""
+
+    class Meta:
+        model = User
+        fields = ['id', 'username']
+        read_only_fields = fields
+
+
 class UserSerializer(serializers.ModelSerializer):
     profile = ProfileSerializer(read_only=True)
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'email', 'password', 'profile']
-        extra_kwargs = {'password': {'write_only': True}}
-
-    def create(self, validated_data):
-        password = validated_data.pop('password')
-        user = User.objects.create_user(**validated_data)
-        user.set_password(password)
-        user.save()
-        
-        profile_role = self.initial_data.get('role', 'student')
-        Profile.objects.create(user=user, role=profile_role)
-        
-        return user
+        fields = ['id', 'username', 'email', 'profile']
+        read_only_fields = fields
 
 class DisciplineSerializer(serializers.ModelSerializer):
     total_terms = serializers.SerializerMethodField()
@@ -288,7 +301,7 @@ class TermSerializer(serializers.ModelSerializer):
     course = CourseSerializer(read_only=True)
     discipline = DisciplineSerializer(read_only=True)
     specialty = SpecialtySerializer(read_only=True)
-    created_by = UserSerializer(read_only=True)
+    created_by = PublicAuthorSerializer(read_only=True)
     created_at = serializers.DateTimeField(read_only=True)
     links_count = serializers.SerializerMethodField()
     updated_at = serializers.DateTimeField(read_only=True)
@@ -362,49 +375,43 @@ class TermSerializer(serializers.ModelSerializer):
 class SemanticLinkSerializer(serializers.ModelSerializer):
     source = TermSerializer(read_only=True)
     target = TermSerializer(read_only=True)
-    source_id = serializers.IntegerField(write_only=True)
-    target_id = serializers.IntegerField(write_only=True)
-    link_type = serializers.CharField(max_length=50)
+    source_id = serializers.PrimaryKeyRelatedField(
+        queryset=Term.objects.all(), source='source', write_only=True
+    )
+    target_id = serializers.PrimaryKeyRelatedField(
+        queryset=Term.objects.all(), source='target', write_only=True
+    )
 
     class Meta:
         model = SemanticLink
         fields = ['id', 'source', 'target', 'link_type', 'source_id', 'target_id']
 
     def validate(self, data):
-        # Проверяем, что source_id и target_id не равны
-        if data.get('source_id') == data.get('target_id'):
-            raise serializers.ValidationError("Термин не может быть связан сам с собой")
-        
-        # Проверяем существование терминов
-        try:
-            source_term = Term.objects.get(id=data.get('source_id'))
-            target_term = Term.objects.get(id=data.get('target_id'))
-        except Term.DoesNotExist:
-            raise serializers.ValidationError("Один из терминов не найден")
-        
-        # Проверяем, не существует ли уже такая связь
-        if SemanticLink.objects.filter(
-            source=source_term,
-            target=target_term,
-            link_type=data.get('link_type')
-        ).exists():
-            raise serializers.ValidationError("Такая связь уже существует")
-        
+        source = data.get('source', getattr(self.instance, 'source', None))
+        target = data.get('target', getattr(self.instance, 'target', None))
+        link_type = data.get('link_type', getattr(self.instance, 'link_type', None))
+        if source == target:
+            raise serializers.ValidationError('Термин не может быть связан сам с собой')
+
+        # Object permissions cover the old endpoints on update. Check the new
+        # endpoints as well, and creation (DRF does not check objects on POST).
+        user = self.context['request'].user
+        if not user.is_staff and (
+            not is_teacher(user)
+            or source.created_by_id != user.id
+            or target.created_by_id != user.id
+        ):
+            raise PermissionDenied('Можно связывать только собственные термины.')
+
+        duplicates = SemanticLink.objects.filter(
+            source=source, target=target, link_type=link_type
+        )
+        if self.instance:
+            duplicates = duplicates.exclude(pk=self.instance.pk)
+        if duplicates.exists():
+            raise serializers.ValidationError('Такая связь уже существует')
         return data
 
-    def create(self, validated_data):
-        try:
-            source_term = Term.objects.get(id=validated_data['source_id'])
-            target_term = Term.objects.get(id=validated_data['target_id'])
-            
-            link = SemanticLink.objects.create(
-                source=source_term,
-                target=target_term,
-                link_type=validated_data['link_type']
-            )
-            return link
-        except Exception as e:
-            raise serializers.ValidationError(f"Ошибка при создании связи: {str(e)}")
 
 class SavedTermSerializer(serializers.ModelSerializer):
     term = TermSerializer(read_only=True)
