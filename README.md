@@ -4,7 +4,8 @@ SemanticLinks — full-stack образовательная платформа �
 
 Проект состоит из React-интерфейса и Django REST API. Поддерживаются JWT-аутентификация, роли студентов и преподавателей, управление учебными терминами и опциональная интеграция с BotHub.
 
-![Uploading semantic.PNG…]()
+<img width="1812" height="971" alt="semantic" src="https://github.com/user-attachments/assets/e621db42-5378-4634-b2db-47d80703d956" />
+
 
 
 ## Возможности
