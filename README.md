@@ -54,9 +54,6 @@ It combines a React frontend, Django REST API, PostgreSQL database, JWT authenti
 
 AI functionality can be enabled by providing the required BotHub API credentials. The application does not require AI credentials for its core functionality.
 
-<!-- Replace with an actual AI assistant screenshot -->
-![AI Assistant](docs/screenshots/ai-assistant.png)
-
 ### Responsive Interface
 
 - Responsive layouts for different screen sizes.
