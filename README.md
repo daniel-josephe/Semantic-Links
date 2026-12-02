@@ -16,9 +16,6 @@ SemanticLinks — full-stack образовательная платформа �
 
 <img width="786" height="1125" alt="image" src="https://github.com/user-attachments/assets/d0a61b8e-2481-4080-83e4-3e244d3421d8" />
 
-Моделирование системы (функции преподавателя):
-
-<img width="555" height="1125" alt="image" src="https://github.com/user-attachments/assets/4673dafa-8b44-495a-abc8-e33958fec43a" />
 
 Граф (интерфейс студента):
 
@@ -31,6 +28,10 @@ SemanticLinks — full-stack образовательная платформа �
 Cохраненные термины:
 
 <img width="1312" height="885" alt="image" src="https://github.com/user-attachments/assets/04f4ea93-1586-4084-9b4d-160d7e1927e9" />
+
+Моделирование системы (функции преподавателя):
+
+<img width="555" height="1125" alt="image" src="https://github.com/user-attachments/assets/4673dafa-8b44-495a-abc8-e33958fec43a" />
 
 Личный кабинет преподавателя:
 
