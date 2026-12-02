@@ -8,29 +8,40 @@ SemanticLinks — full-stack образовательная платформа �
 
 <img width="1812" height="971" alt="semantic" src="https://github.com/user-attachments/assets/e621db42-5378-4634-b2db-47d80703d956" />
 
-
-
 База данных:
 
 <img width="1720" height="918" alt="image" src="https://github.com/user-attachments/assets/2e504795-ba06-40ad-accd-2c83c95dd2cb" />
 
+Моделирование системы (функции студента):
 
+<img width="786" height="1125" alt="image" src="https://github.com/user-attachments/assets/d0a61b8e-2481-4080-83e4-3e244d3421d8" />
+
+Моделирование системы (функции преподавателя):
+
+<img width="555" height="1125" alt="image" src="https://github.com/user-attachments/assets/4673dafa-8b44-495a-abc8-e33958fec43a" />
 
 Граф (интерфейс студента):
 
 <img width="1725" height="601" alt="image" src="https://github.com/user-attachments/assets/54d9e87e-1d11-4510-9d7e-be64ad2694e9" />
 
-
-
 Личный кабинет студента:
 
 <img width="934" height="913" alt="image" src="https://github.com/user-attachments/assets/956fe040-a9fb-443c-bba1-8b1118fc9769" />
 
-
-
 Cохраненные термины:
 
 <img width="1312" height="885" alt="image" src="https://github.com/user-attachments/assets/04f4ea93-1586-4084-9b4d-160d7e1927e9" />
+
+Личный кабинет преподавателя:
+
+<img width="908" height="914" alt="image" src="https://github.com/user-attachments/assets/252cce6e-0017-4385-8fcd-3e5fc17f3bf7" />
+
+Создание терминов:
+
+<img width="868" height="649" alt="image" src="https://github.com/user-attachments/assets/8497b6f5-3832-476b-9201-f5508235376b" />
+
+
+
 
 
 ## Возможности
