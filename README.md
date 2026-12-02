@@ -1,3 +1,5 @@
+
+
 # SemanticLinks
 
 ### An interactive platform for building, exploring, and managing semantic relationships between educational concepts.
@@ -9,7 +11,7 @@ The platform allows students and teachers to explore relationships between conce
 It combines a React frontend, Django REST API, PostgreSQL database, JWT authentication, role-based access control, and optional AI-powered functionality.
 
 <!-- Replace with an actual application screenshot -->
-![SemanticLinks Homepage](docs/screenshots/homepage.png)
+<img width="1812" height="971" alt="semantic" src="https://github.com/user-attachments/assets/98a65aed-8384-4fc4-a768-429218ce3f14" />
 
 ## Key Features
 
