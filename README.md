@@ -8,17 +8,25 @@ SemanticLinks — full-stack образовательная платформа �
 
 <img width="1812" height="971" alt="semantic" src="https://github.com/user-attachments/assets/e621db42-5378-4634-b2db-47d80703d956" />
 
+
+
 База данных:
 
 <img width="1720" height="918" alt="image" src="https://github.com/user-attachments/assets/2e504795-ba06-40ad-accd-2c83c95dd2cb" />
+
+
 
 Граф (интерфейс студента):
 
 <img width="1725" height="601" alt="image" src="https://github.com/user-attachments/assets/54d9e87e-1d11-4510-9d7e-be64ad2694e9" />
 
+
+
 Личный кабинет студента:
 
 <img width="934" height="913" alt="image" src="https://github.com/user-attachments/assets/956fe040-a9fb-443c-bba1-8b1118fc9769" />
+
+
 
 Cохраненные термины:
 
